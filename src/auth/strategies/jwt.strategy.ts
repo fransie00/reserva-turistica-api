@@ -1,0 +1,46 @@
+import { Injectable, UnauthorizedException } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { PassportStrategy } from '@nestjs/passport';
+import { ExtractJwt, Strategy } from 'passport-jwt';
+import { PrismaService } from '../../prisma/prisma.service.js';
+import type { UsuarioPublicoDto } from '../dto/auth-response.dto.js';
+import type { JwtPayload } from '../interfaces/jwt-payload.interface.js';
+
+@Injectable()
+export class JwtStrategy extends PassportStrategy(Strategy) {
+  constructor(
+    config: ConfigService,
+    private readonly prisma: PrismaService,
+  ) {
+    super({
+      jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
+      ignoreExpiration: false,
+      secretOrKey: config.getOrThrow<string>('JWT_SECRET'),
+    });
+  }
+
+  /**
+   * Se ejecuta con un token ya verificado (firma y expiración).
+   * Consulta el usuario en cada petición: si fue desactivado, eliminado
+   * o cambió de rol, el efecto es inmediato aunque el token siga vigente.
+   */
+  async validate(payload: JwtPayload): Promise<UsuarioPublicoDto> {
+    const usuario = await this.prisma.usuario.findUnique({
+      where: { id: payload.sub },
+      include: { rol: true },
+    });
+
+    if (!usuario || !usuario.activo) {
+      throw new UnauthorizedException('Token inválido o usuario inactivo');
+    }
+
+    return {
+      id: usuario.id,
+      rut: usuario.rut,
+      nombre_completo: usuario.nombre_completo,
+      email: usuario.email,
+      rol: usuario.rol.nombre,
+      activo: usuario.activo,
+    };
+  }
+}
