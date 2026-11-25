@@ -1,0 +1,42 @@
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "esm"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum RolNombre {
+  admin
+  empresa
+  cliente
+}
+
+model Rol {
+  id          Int       @id @default(autoincrement())
+  nombre      RolNombre @unique
+  descripcion String?
+
+  usuarios Usuario[]
+
+  @@map("roles")
+}
+
+model Usuario {
+  id              Int      @id @default(autoincrement())
+  rol_id          Int
+  rut             String   @unique
+  nombre_completo String
+  email           String   @unique
+  password_hash   String
+  telefono        String?
+  activo          Boolean  @default(true)
+  creado_en       DateTime @default(now())
+
+  rol Rol @relation(fields: [rol_id], references: [id])
+
+  @@index([rol_id])
+  @@map("usuarios")
+}
