@@ -4,6 +4,7 @@ import { PassportStrategy } from '@nestjs/passport';
 import { ExtractJwt, Strategy } from 'passport-jwt';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import type { UsuarioPublicoDto } from '../dto/auth-response.dto.js';
+import { aUsuarioPublico } from '../usuario-publico.mapper.js';
 import type { JwtPayload } from '../interfaces/jwt-payload.interface.js';
 
 @Injectable()
@@ -34,13 +35,6 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       throw new UnauthorizedException('Token inválido o usuario inactivo');
     }
 
-    return {
-      id: usuario.id,
-      rut: usuario.rut,
-      nombre_completo: usuario.nombre_completo,
-      email: usuario.email,
-      rol: usuario.rol.nombre,
-      activo: usuario.activo,
-    };
+    return aUsuarioPublico(usuario);
   }
 }
