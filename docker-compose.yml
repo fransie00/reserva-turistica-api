@@ -40,6 +40,13 @@ services:
       # Autenticación JWT (define JWT_SECRET en tu .env)
       JWT_SECRET: ${JWT_SECRET:?Define JWT_SECRET en el archivo .env}
       JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-1d}
+      # Primer administrador (opcional; se crea al arrancar si no existe)
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      ADMIN_RUT: ${ADMIN_RUT:-}
+      ADMIN_NOMBRE: ${ADMIN_NOMBRE:-Administrador}
+      # Datos de ejemplo (solo desarrollo): SEED_DEMO_DATA=true en tu .env
+      SEED_DEMO_DATA: ${SEED_DEMO_DATA:-}
 
 volumes:
   postgres_data:
