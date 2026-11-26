@@ -14,6 +14,12 @@ enum RolNombre {
   cliente
 }
 
+enum EstadoServicio {
+  disponible
+  pausado
+  cancelado
+}
+
 model Rol {
   id          Int       @id @default(autoincrement())
   nombre      RolNombre @unique
@@ -78,6 +84,7 @@ model LugarTuristico {
   empresa  Empresa        @relation(fields: [empresa_id], references: [id], onDelete: Cascade)
   horarios HorarioLugar[]
   imagenes ImagenLugar[]
+  servicios Servicio[]
 
   @@index([empresa_id, activo])
   @@map("lugares_turisticos")
@@ -106,4 +113,23 @@ model ImagenLugar {
 
   @@index([lugar_id])
   @@map("imagenes_lugar")
+}
+
+// La empresa dueña es la del lugar: así un servicio nunca puede quedar en dos empresas.
+model Servicio {
+  id               Int            @id @default(autoincrement())
+  lugar_id         Int
+  nombre           String
+  descripcion      String
+  duracion_minutos Int
+  // Precio de referencia en pesos chilenos
+  precio           Int
+  estado           EstadoServicio @default(disponible)
+  creado_en        DateTime       @default(now())
+  actualizado_en   DateTime       @updatedAt
+
+  lugar LugarTuristico @relation(fields: [lugar_id], references: [id], onDelete: Cascade)
+
+  @@index([lugar_id, estado])
+  @@map("servicios")
 }

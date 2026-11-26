@@ -2,7 +2,7 @@ import { BadRequestException, Injectable, NotFoundException } from '@nestjs/comm
 import { PrismaService } from '../prisma/prisma.service.js';
 import { AlmacenImagenes, MAX_IMAGENES, type ArchivoSubido } from './almacen-imagenes.service.js';
 import type { ActualizarLugarDto, GuardarLugarDto, HorarioDto } from './dto/guardar-lugar.dto.js';
-import type { LugarDto, LugarPublicoDto } from './dto/lugar-response.dto.js';
+import type { LugarDetalleDto, LugarDto, LugarPublicoDto } from './dto/lugar-response.dto.js';
 
 const LIMITE_LISTADO = 100;
 
@@ -14,6 +14,20 @@ const incluir = {
 const incluirPublico = {
   ...incluir,
   empresa: { select: { id: true, nombre_comercial: true } },
+} as const;
+
+/** Los cancelados no se muestran; los pausados se ven, pero no se pueden reservar. */
+const serviciosPublicos = {
+  where: { estado: { not: 'cancelado' } },
+  orderBy: { nombre: 'asc' },
+  select: {
+    id: true,
+    nombre: true,
+    descripcion: true,
+    duracion_minutos: true,
+    precio: true,
+    estado: true,
+  },
 } as const;
 
 /** Lo que ve un cliente: lugar activo de una empresa aprobada con la cuenta activa. */
@@ -79,13 +93,16 @@ export class LugaresService {
     return lugares.map(aPublico);
   }
 
-  async obtenerPublico(id: number): Promise<LugarPublicoDto> {
+  async obtenerPublico(id: number): Promise<LugarDetalleDto> {
     const lugar = await this.prisma.lugarTuristico.findFirst({
       where: { id, ...visible },
-      include: incluirPublico,
+      include: { ...incluirPublico, servicios: serviciosPublicos },
     });
     if (!lugar) throw new NotFoundException('Lugar turístico no encontrado');
-    return aPublico(lugar);
+    return {
+      ...aPublico(lugar),
+      servicios: lugar.servicios.map((s) => ({ ...s, reservable: s.estado === 'disponible' })),
+    };
   }
 
   async listarMios(usuarioId: number): Promise<LugarDto[]> {
