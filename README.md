@@ -70,3 +70,4 @@ pnpm start:dev
 - Validar entradas con DTOs y `ValidationPipe` (incluyendo formato válido de RUT chileno).
 - Respetar los nombres de entidades, estados y reglas de negocio definidos en este documento antes de proponer cambios de esquema.
 
+# cambio de prueba
