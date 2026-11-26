@@ -33,7 +33,10 @@ async function main(): Promise<void> {
   }
   console.log(`Roles verificados: ${roles.map((r) => r.nombre).join(', ')}`);
   await sembrarAdmin();
-  if (process.env.SEED_DEMO_DATA === 'true') await sembrarDemo();
+  if (process.env.SEED_DEMO_DATA === 'true') {
+    await sembrarDemo();
+    await sembrarReservasDemo();
+  }
 }
 
 /**
@@ -150,6 +153,93 @@ async function sembrarDemo(): Promise<void> {
     });
   }
   console.log(`Demo: ${empresasDemo.length} empresas verificadas de ejemplo.`);
+}
+
+/**
+ * Cliente de demostración con una reserva en cada estado, para probar "Mis Reservas"
+ * mientras no exista el flujo de solicitud. Solo se crean si ese cliente no tiene ninguna.
+ */
+async function sembrarReservasDemo(): Promise<void> {
+  const rol = await prisma.rol.findUniqueOrThrow({ where: { nombre: RolNombre.cliente } });
+  const cliente = await prisma.usuario.upsert({
+    where: { email: 'demo.cliente@reserva.cl' },
+    update: {},
+    create: {
+      rol_id: rol.id,
+      rut: conDv('10000004'),
+      nombre_completo: 'Camila Pérez',
+      email: 'demo.cliente@reserva.cl',
+      password_hash: await bcrypt.hash(process.env.DEMO_PASSWORD ?? 'demo12345', 10),
+    },
+  });
+  if (await prisma.reserva.count({ where: { cliente_id: cliente.id } })) return;
+
+  const empresa = await prisma.empresa.findUniqueOrThrow({
+    where: { rut: empresasDemo[0].rutEmpresa },
+  });
+  const lugar =
+    (await prisma.lugarTuristico.findFirst({ where: { empresa_id: empresa.id } })) ??
+    (await prisma.lugarTuristico.create({
+      data: {
+        empresa_id: empresa.id,
+        nombre: 'Base Volcán Villarrica',
+        descripcion: 'Punto de partida de las excursiones al volcán.',
+        direccion: empresa.direccion ?? 'Sin dirección',
+        ciudad: empresa.ciudad,
+        capacidad: 20,
+      },
+    }));
+  const servicio =
+    (await prisma.servicio.findFirst({ where: { lugar_id: lugar.id } })) ??
+    (await prisma.servicio.create({
+      data: {
+        lugar_id: lugar.id,
+        nombre: 'Ascenso guiado al volcán',
+        descripcion: 'Ascenso de día completo con guía y equipo.',
+        duracion_minutos: 480,
+        precio: 95000,
+      },
+    }));
+
+  const ejemplos = [
+    { dias: 7, estado: 'pendiente', motivo_rechazo: null },
+    { dias: 14, estado: 'aceptada', motivo_rechazo: null },
+    {
+      dias: 21,
+      estado: 'rechazada',
+      motivo_rechazo: 'Ese día el volcán estará cerrado por pronóstico de viento fuerte.',
+    },
+  ] as const;
+
+  for (const e of ejemplos) {
+    const fecha = new Date(new Date().toISOString().slice(0, 10));
+    fecha.setUTCDate(fecha.getUTCDate() + e.dias);
+    const bloque = await prisma.bloqueHorario.upsert({
+      where: {
+        servicio_id_fecha_hora_inicio: { servicio_id: servicio.id, fecha, hora_inicio: '09:00' },
+      },
+      update: {},
+      create: {
+        servicio_id: servicio.id,
+        fecha,
+        hora_inicio: '09:00',
+        hora_fin: '17:00',
+        cupos_totales: 10,
+        cupos_disponibles: e.estado === 'aceptada' ? 8 : 10,
+      },
+    });
+    await prisma.reserva.create({
+      data: {
+        cliente_id: cliente.id,
+        bloque_id: bloque.id,
+        cantidad_personas: 2,
+        estado: e.estado,
+        motivo_rechazo: e.motivo_rechazo,
+        fecha_respuesta: e.estado === 'pendiente' ? null : new Date(),
+      },
+    });
+  }
+  console.log(`Demo: reservas de ejemplo para ${cliente.email}.`);
 }
 
 main()
