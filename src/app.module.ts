@@ -4,6 +4,7 @@ import { createObserveModule } from '@nestjs/observe';
 import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
 import { AuthModule } from './auth/auth.module.js';
+import { DisponibilidadModule } from './disponibilidad/disponibilidad.module.js';
 import { EmpresasModule } from './empresas/empresas.module.js';
 import { LugaresModule } from './lugares/lugares.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
@@ -20,6 +21,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     EmpresasModule,
     LugaresModule,
     ServiciosModule,
+    DisponibilidadModule,
     ReservasModule,
     // Distributed tracing, auto-correlated logs, request/job metrics, error
     // telemetry, alarms, and more — out of the box. Sign up at https://observe.nestjs.com,
