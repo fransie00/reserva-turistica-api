@@ -35,8 +35,28 @@ model Usuario {
   activo          Boolean  @default(true)
   creado_en       DateTime @default(now())
 
-  rol Rol @relation(fields: [rol_id], references: [id])
+  rol     Rol      @relation(fields: [rol_id], references: [id])
+  empresa Empresa?
 
   @@index([rol_id])
   @@map("usuarios")
+}
+
+model Empresa {
+  id               Int      @id @default(autoincrement())
+  usuario_id       Int      @unique
+  rut              String   @unique
+  nombre_comercial String
+  descripcion      String?
+  categoria        String
+  direccion        String?
+  ciudad           String
+  verificada       Boolean  @default(false)
+  creado_en        DateTime @default(now())
+  actualizado_en   DateTime @updatedAt
+
+  usuario Usuario @relation(fields: [usuario_id], references: [id], onDelete: Cascade)
+
+  @@index([verificada])
+  @@map("empresas")
 }
