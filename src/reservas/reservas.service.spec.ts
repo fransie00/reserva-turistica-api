@@ -57,4 +57,58 @@ describe('ReservasService', () => {
     const motivos = (await service.listarMias(7)).map((r) => r.motivo_rechazo);
     expect(motivos).toEqual(['Sin cupos', null, null, null]);
   });
+
+  describe('crear', () => {
+    // 2030-01-07 es lunes
+    const bloque = {
+      fecha: new Date('2030-01-07T00:00:00Z'),
+      hora_inicio: '09:00',
+      hora_fin: '11:00',
+      servicio: { lugar: { horarios: [{ dia: 1, apertura: '09:00', cierre: '18:00' }] } },
+    };
+    const preparar = (encontrado: object | null = bloque, descontados = 1) => {
+      const tx = {
+        bloqueHorario: {
+          findFirst: vi.fn().mockResolvedValue(encontrado),
+          updateMany: vi.fn().mockResolvedValue({ count: descontados }),
+        },
+        reserva: { create: vi.fn().mockResolvedValue(fila('pendiente')) },
+      };
+      const $transaction = vi.fn((fn: (t: typeof tx) => unknown) => fn(tx));
+      const service = new ReservasService({ $transaction } as unknown as PrismaService);
+      return { tx, service };
+    };
+    const dto = { bloque_id: 5, cantidad_personas: 2 };
+
+    it('descuenta cupos y registra la reserva a nombre del cliente', async () => {
+      const { tx, service } = preparar();
+      await expect(service.crear(7, dto)).resolves.toMatchObject({ estado: 'pendiente' });
+      expect(tx.bloqueHorario.updateMany.mock.calls[0][0]).toEqual({
+        where: { id: 5, estado: 'disponible', cupos_disponibles: { gte: 2 } },
+        data: { cupos_disponibles: { decrement: 2 } },
+      });
+      expect(tx.reserva.create.mock.calls[0][0].data).toEqual({
+        cliente_id: 7,
+        bloque_id: 5,
+        cantidad_personas: 2,
+        notas: null,
+      });
+    });
+
+    it.each([
+      ['no existe o no se ofrece', null],
+      ['ya pasó', { ...bloque, fecha: new Date('2020-01-06T00:00:00Z') }],
+      ['quedó fuera del horario', { ...bloque, hora_inicio: '08:00' }],
+    ])('rechaza un bloque que %s', async (_caso, encontrado) => {
+      const { tx, service } = preparar(encontrado);
+      await expect(service.crear(7, dto)).rejects.toThrow('ya no está disponible');
+      expect(tx.reserva.create).not.toHaveBeenCalled();
+    });
+
+    it('rechaza si no alcanzan los cupos', async () => {
+      const { tx, service } = preparar(bloque, 0);
+      await expect(service.crear(7, dto)).rejects.toThrow('cupos suficientes');
+      expect(tx.reserva.create).not.toHaveBeenCalled();
+    });
+  });
 });
