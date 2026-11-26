@@ -8,3 +8,5 @@ coverage
 src/generated
 *.log
 .DS_Store
+
+uploads

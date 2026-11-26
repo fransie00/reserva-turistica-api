@@ -21,3 +21,6 @@ pnpm-debug.log*
 
 # Prisma client generado
 src/generated/
+
+# Imágenes subidas
+uploads/

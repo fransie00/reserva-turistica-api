@@ -1,0 +1,106 @@
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  Param,
+  ParseIntPipe,
+  Post,
+  Put,
+  UploadedFiles,
+  UseGuards,
+  UseInterceptors,
+  applyDecorators,
+} from '@nestjs/common';
+import { FilesInterceptor } from '@nestjs/platform-express';
+import { CurrentUser } from '../auth/decorators/current-user.decorator.js';
+import { Roles } from '../auth/decorators/roles.decorator.js';
+import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard.js';
+import { RolesGuard } from '../auth/guards/roles.guard.js';
+import { EmpresaAprobadaGuard } from '../empresas/guards/empresa-aprobada.guard.js';
+import { MAX_BYTES_IMAGEN, MAX_IMAGENES, type ArchivoSubido } from './almacen-imagenes.service.js';
+import { ActualizarLugarDto, GuardarLugarDto } from './dto/guardar-lugar.dto.js';
+import type { LugarDto, LugarPublicoDto } from './dto/lugar-response.dto.js';
+import { LugaresService } from './lugares.service.js';
+
+/** Gestión: solo cuentas `empresa` aprobadas por un administrador. */
+const SoloEmpresaAprobada = () =>
+  applyDecorators(
+    UseGuards(JwtAuthGuard, RolesGuard, EmpresaAprobadaGuard),
+    Roles('empresa'),
+  );
+
+// Los guards corren antes que multer: sin permiso no se procesa ningún archivo.
+const Imagenes = () =>
+  UseInterceptors(
+    FilesInterceptor('imagenes', MAX_IMAGENES, {
+      limits: { fileSize: MAX_BYTES_IMAGEN, fields: 20 },
+    }),
+  );
+
+@Controller('lugares')
+export class LugaresController {
+  constructor(private readonly lugares: LugaresService) {}
+
+  /** Catálogo público. */
+  @Get()
+  listar(): Promise<LugarPublicoDto[]> {
+    return this.lugares.listarPublicos();
+  }
+
+  // --- Rutas estáticas antes de ':id' ---
+
+  @Get('mios')
+  @SoloEmpresaAprobada()
+  listarMios(@CurrentUser('id') usuarioId: number): Promise<LugarDto[]> {
+    return this.lugares.listarMios(usuarioId);
+  }
+
+  @Get('mios/:id')
+  @SoloEmpresaAprobada()
+  obtenerMio(
+    @CurrentUser('id') usuarioId: number,
+    @Param('id', ParseIntPipe) id: number,
+  ): Promise<LugarDto> {
+    return this.lugares.obtenerMio(usuarioId, id);
+  }
+
+  @Get(':id')
+  detalle(@Param('id', ParseIntPipe) id: number): Promise<LugarPublicoDto> {
+    return this.lugares.obtenerPublico(id);
+  }
+
+  @Post()
+  @SoloEmpresaAprobada()
+  @Imagenes()
+  crear(
+    @CurrentUser('id') usuarioId: number,
+    @Body() dto: GuardarLugarDto,
+    @UploadedFiles() imagenes: ArchivoSubido[] = [],
+  ): Promise<LugarDto> {
+    return this.lugares.crear(usuarioId, dto, imagenes);
+  }
+
+  @Put(':id')
+  @SoloEmpresaAprobada()
+  @Imagenes()
+  actualizar(
+    @CurrentUser('id') usuarioId: number,
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: ActualizarLugarDto,
+    @UploadedFiles() imagenes: ArchivoSubido[] = [],
+  ): Promise<LugarDto> {
+    return this.lugares.actualizar(usuarioId, id, dto, imagenes);
+  }
+
+  @Delete(':id')
+  @HttpCode(204)
+  @SoloEmpresaAprobada()
+  eliminar(
+    @CurrentUser('id') usuarioId: number,
+    @Param('id', ParseIntPipe) id: number,
+  ): Promise<void> {
+    return this.lugares.eliminar(usuarioId, id);
+  }
+}

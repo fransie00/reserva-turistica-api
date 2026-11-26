@@ -55,8 +55,55 @@ model Empresa {
   creado_en        DateTime @default(now())
   actualizado_en   DateTime @updatedAt
 
-  usuario Usuario @relation(fields: [usuario_id], references: [id], onDelete: Cascade)
+  usuario Usuario          @relation(fields: [usuario_id], references: [id], onDelete: Cascade)
+  lugares LugarTuristico[]
 
   @@index([verificada])
   @@map("empresas")
+}
+
+model LugarTuristico {
+  id             Int      @id @default(autoincrement())
+  empresa_id     Int
+  nombre         String
+  descripcion    String
+  direccion      String
+  ciudad         String
+  capacidad      Int
+  // false = dado de baja: se conserva el registro para el historial de reservas
+  activo         Boolean  @default(true)
+  creado_en      DateTime @default(now())
+  actualizado_en DateTime @updatedAt
+
+  empresa  Empresa        @relation(fields: [empresa_id], references: [id], onDelete: Cascade)
+  horarios HorarioLugar[]
+  imagenes ImagenLugar[]
+
+  @@index([empresa_id, activo])
+  @@map("lugares_turisticos")
+}
+
+model HorarioLugar {
+  id       Int    @id @default(autoincrement())
+  lugar_id Int
+  // 1 = lunes ... 7 = domingo
+  dia      Int
+  apertura String
+  cierre   String
+
+  lugar LugarTuristico @relation(fields: [lugar_id], references: [id], onDelete: Cascade)
+
+  @@unique([lugar_id, dia])
+  @@map("horarios_lugar")
+}
+
+model ImagenLugar {
+  id       Int    @id @default(autoincrement())
+  lugar_id Int
+  archivo  String @unique
+
+  lugar LugarTuristico @relation(fields: [lugar_id], references: [id], onDelete: Cascade)
+
+  @@index([lugar_id])
+  @@map("imagenes_lugar")
 }
