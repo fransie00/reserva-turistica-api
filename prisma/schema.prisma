@@ -20,6 +20,19 @@ enum EstadoServicio {
   cancelado
 }
 
+enum EstadoBloque {
+  disponible
+  completo
+  cerrado
+}
+
+enum EstadoReserva {
+  pendiente
+  aceptada
+  rechazada
+  cancelada
+}
+
 model Rol {
   id          Int       @id @default(autoincrement())
   nombre      RolNombre @unique
@@ -41,8 +54,9 @@ model Usuario {
   activo          Boolean  @default(true)
   creado_en       DateTime @default(now())
 
-  rol     Rol      @relation(fields: [rol_id], references: [id])
-  empresa Empresa?
+  rol      Rol       @relation(fields: [rol_id], references: [id])
+  empresa  Empresa?
+  reservas Reserva[]
 
   @@index([rol_id])
   @@map("usuarios")
@@ -81,9 +95,9 @@ model LugarTuristico {
   creado_en      DateTime @default(now())
   actualizado_en DateTime @updatedAt
 
-  empresa  Empresa        @relation(fields: [empresa_id], references: [id], onDelete: Cascade)
-  horarios HorarioLugar[]
-  imagenes ImagenLugar[]
+  empresa   Empresa        @relation(fields: [empresa_id], references: [id], onDelete: Cascade)
+  horarios  HorarioLugar[]
+  imagenes  ImagenLugar[]
   servicios Servicio[]
 
   @@index([empresa_id, activo])
@@ -128,8 +142,47 @@ model Servicio {
   creado_en        DateTime       @default(now())
   actualizado_en   DateTime       @updatedAt
 
-  lugar LugarTuristico @relation(fields: [lugar_id], references: [id], onDelete: Cascade)
+  lugar   LugarTuristico  @relation(fields: [lugar_id], references: [id], onDelete: Cascade)
+  bloques BloqueHorario[]
 
   @@index([lugar_id, estado])
   @@map("servicios")
+}
+
+// Restrict en estas dos relaciones: borrar un servicio no puede llevarse el historial de reservas.
+model BloqueHorario {
+  id                Int          @id @default(autoincrement())
+  servicio_id       Int
+  fecha             DateTime     @db.Date
+  // "HH:mm", igual que en horarios_lugar
+  hora_inicio       String
+  hora_fin          String
+  cupos_totales     Int
+  cupos_disponibles Int
+  estado            EstadoBloque @default(disponible)
+
+  servicio Servicio  @relation(fields: [servicio_id], references: [id])
+  reservas Reserva[]
+
+  @@unique([servicio_id, fecha, hora_inicio])
+  @@map("bloques_horarios")
+}
+
+model Reserva {
+  id                Int           @id @default(autoincrement())
+  cliente_id        Int
+  bloque_id         Int
+  cantidad_personas Int
+  notas             String?
+  estado            EstadoReserva @default(pendiente)
+  motivo_rechazo    String?
+  fecha_solicitud   DateTime      @default(now())
+  fecha_respuesta   DateTime?
+
+  cliente Usuario       @relation(fields: [cliente_id], references: [id])
+  bloque  BloqueHorario @relation(fields: [bloque_id], references: [id])
+
+  @@index([cliente_id, fecha_solicitud])
+  @@index([bloque_id])
+  @@map("reservas")
 }
