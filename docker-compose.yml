@@ -47,7 +47,11 @@ services:
       ADMIN_NOMBRE: ${ADMIN_NOMBRE:-Administrador}
       # Datos de ejemplo (solo desarrollo): SEED_DEMO_DATA=true en tu .env
       SEED_DEMO_DATA: ${SEED_DEMO_DATA:-}
+    volumes:
+      # Imágenes de los lugares turísticos: sin volumen se perderían al reconstruir
+      - uploads_data:/app/uploads
 
 volumes:
   postgres_data:
+  uploads_data:
   
