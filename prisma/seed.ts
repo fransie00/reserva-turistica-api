@@ -225,7 +225,8 @@ async function sembrarReservasDemo(): Promise<void> {
         hora_inicio: '09:00',
         hora_fin: '17:00',
         cupos_totales: 10,
-        cupos_disponibles: e.estado === 'aceptada' ? 8 : 10,
+        // Pendientes y aceptadas ocupan cupos
+        cupos_disponibles: e.estado === 'rechazada' ? 10 : 8,
       },
     });
     await prisma.reserva.create({
