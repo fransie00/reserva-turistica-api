@@ -3,7 +3,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { aFechaTexto } from '../common/utils/fecha.util.js';
+import { diaSemana } from '../common/utils/fecha.util.js';
 import { porComenzar } from '../disponibilidad/reglas.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import {
@@ -15,12 +15,7 @@ import type {
   ActualizarLugarDto,
   GuardarLugarDto,
 } from './dto/guardar-lugar.dto.js';
-import type {
-  LugarCatalogoDto,
-  LugarDetalleDto,
-  LugarDto,
-  LugarPublicoDto,
-} from './dto/lugar-response.dto.js';
+import type { LugarDetalleDto, LugarDto } from './dto/lugar-response.dto.js';
 
 const LIMITE_LISTADO = 100;
 
@@ -28,30 +23,43 @@ const incluir = {
   imagenes: { orderBy: { id: 'asc' } },
 } as const;
 
-const incluirPublico = {
-  ...incluir,
-  empresa: { select: { id: true, nombre_comercial: true } },
-} as const;
-
-/** Los cancelados no se muestran; los pausados se ven, pero no se pueden reservar. */
-const serviciosPublicos = {
-  where: { estado: { not: 'cancelado' } },
-  orderBy: { nombre: 'asc' },
-  select: {
-    id: true,
-    nombre: true,
-    descripcion: true,
-    duracion_minutos: true,
-    precio: true,
-    estado: true,
-  },
-} as const;
-
 /** Lo que ve un cliente: lugar activo de una empresa aprobada con la cuenta activa. */
 const visible = {
   activo: true,
   empresa: { verificada: true, usuario: { activo: true } },
 };
+
+/** Lugar con su empresa y sus servicios activos: los pausados y cancelados no salen. */
+const incluirPublico = () => ({
+  ...incluir,
+  empresa: {
+    select: {
+      id: true,
+      nombre_comercial: true,
+      usuario: { select: { email: true, telefono: true } },
+    },
+  },
+  servicios: {
+    where: { estado: 'disponible' as const },
+    orderBy: { nombre: 'asc' as const },
+    select: {
+      id: true,
+      nombre: true,
+      descripcion: true,
+      duracion_minutos: true,
+      precio: true,
+      // Salidas reservables: de ellas sale el horario.
+      bloques: {
+        where: {
+          estado: 'disponible' as const,
+          cupos_disponibles: { gt: 0 },
+          ...porComenzar(),
+        },
+        select: { fecha: true, hora_inicio: true },
+      },
+    },
+  },
+});
 
 interface LugarDb {
   id: number;
@@ -73,9 +81,58 @@ const aDto = (l: LugarDb): LugarDto => ({
   imagenes: l.imagenes.map((i) => ({ id: i.id, url: `/uploads/${i.archivo}` })),
 });
 
-const aPublico = (
-  l: LugarDb & { empresa: { id: number; nombre_comercial: string } },
-): LugarPublicoDto => ({ ...aDto(l), empresa: l.empresa });
+interface Salida {
+  fecha: Date;
+  hora_inicio: string;
+}
+
+/** Resume las salidas como horario semanal: días en orden y sus horas sin repetir. */
+const aHorario = (salidas: Salida[]) => {
+  const dias = new Map<number, Set<string>>();
+  for (const { fecha, hora_inicio } of salidas) {
+    const dia = diaSemana(fecha);
+    dias.set(dia, (dias.get(dia) ?? new Set()).add(hora_inicio));
+  }
+  return [...dias]
+    .sort(([x], [y]) => x - y)
+    .map(([dia, horas]) => ({ dia, horas: [...horas].sort() }));
+};
+
+interface LugarPublicoDb extends LugarDb {
+  empresa: {
+    id: number;
+    nombre_comercial: string;
+    usuario: { email: string; telefono: string | null };
+  };
+  servicios: {
+    id: number;
+    nombre: string;
+    descripcion: string;
+    duracion_minutos: number;
+    precio: number;
+    bloques: Salida[];
+  }[];
+}
+
+const aPublico = ({
+  empresa,
+  servicios,
+  ...lugar
+}: LugarPublicoDb): LugarDetalleDto => ({
+  ...aDto(lugar),
+  empresa: {
+    id: empresa.id,
+    nombre_comercial: empresa.nombre_comercial,
+    contacto: {
+      email: empresa.usuario.email,
+      telefono: empresa.usuario.telefono,
+    },
+  },
+  servicios: servicios.map(({ bloques, ...servicio }) => ({
+    ...servicio,
+    horario: aHorario(bloques),
+  })),
+});
 
 /** Datos de la tabla principal, copiados campo a campo. */
 const datosDe = (dto: GuardarLugarDto) => ({
@@ -93,52 +150,23 @@ export class LugaresService {
     private readonly almacen: AlmacenImagenes,
   ) {}
 
-  async listarPublicos(): Promise<LugarCatalogoDto[]> {
+  async listarPublicos(): Promise<LugarDetalleDto[]> {
     const lugares = await this.prisma.lugarTuristico.findMany({
       where: visible,
-      include: {
-        ...incluirPublico,
-        // El primer bloque reservable de cada servicio.
-        servicios: {
-          where: { estado: 'disponible' },
-          select: {
-            bloques: {
-              where: {
-                estado: 'disponible',
-                cupos_disponibles: { gt: 0 },
-                ...porComenzar(),
-              },
-              orderBy: { fecha: 'asc' },
-              take: 1,
-              select: { fecha: true },
-            },
-          },
-        },
-      },
+      include: incluirPublico(),
       orderBy: { creado_en: 'desc' },
       take: LIMITE_LISTADO,
     });
-    return lugares.map((l) => {
-      const fechas = (l.servicios ?? []).flatMap((s) =>
-        s.bloques.map((b) => aFechaTexto(b.fecha)),
-      );
-      return { ...aPublico(l), proxima_fecha: fechas.sort()[0] ?? null };
-    });
+    return lugares.map(aPublico);
   }
 
   async obtenerPublico(id: number): Promise<LugarDetalleDto> {
     const lugar = await this.prisma.lugarTuristico.findFirst({
       where: { id, ...visible },
-      include: { ...incluirPublico, servicios: serviciosPublicos },
+      include: incluirPublico(),
     });
     if (!lugar) throw new NotFoundException('Lugar turístico no encontrado');
-    return {
-      ...aPublico(lugar),
-      servicios: lugar.servicios.map((s) => ({
-        ...s,
-        reservable: s.estado === 'disponible',
-      })),
-    };
+    return aPublico(lugar);
   }
 
   async listarMios(usuarioId: number): Promise<LugarDto[]> {

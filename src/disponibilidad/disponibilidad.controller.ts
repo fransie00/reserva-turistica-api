@@ -21,8 +21,10 @@ import type {
 } from './dto/bloque-response.dto.js';
 import { CambiarEstadoBloqueDto, MesDto } from './dto/bloque.dto.js';
 
-/** Disponibilidad publicada de un lugar: pública, como el catálogo. */
+/** Disponibilidad publicada de un lugar: solo clientes, como el catálogo. */
 @Controller('lugares')
+@UseGuards(JwtAuthGuard, RolesGuard)
+@Roles('cliente')
 export class DisponibilidadPublicaController {
   constructor(private readonly disponibilidad: DisponibilidadService) {}
 

@@ -14,7 +14,8 @@ export interface ServicioDto extends ServicioBaseDto {
   lugar: { id: number; nombre: string; activo: boolean };
 }
 
-/** Vista del cliente. */
-export interface ServicioPublicoDto extends ServicioBaseDto {
-  reservable: boolean;
+/** Vista del cliente: solo se le entregan servicios activos. */
+export interface ServicioPublicoDto extends Omit<ServicioBaseDto, 'estado'> {
+  /** Días (1 = lunes) y horas de las próximas salidas con cupos. */
+  horario: { dia: number; horas: string[] }[];
 }

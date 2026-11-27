@@ -53,6 +53,81 @@ describe('LugaresService', () => {
     });
   });
 
+  const filaPublica = {
+    ...fila,
+    empresa: {
+      id: 2,
+      nombre_comercial: 'Andes',
+      usuario: { email: 'hola@andes.cl', telefono: null },
+    },
+    servicios: [
+      {
+        id: 1,
+        nombre: 'Kayak',
+        descripcion: 'Paseo',
+        duracion_minutos: 60,
+        precio: 12000,
+        bloques: [
+          // 2030-01-07 es lunes; 2030-01-05, sábado.
+          { fecha: new Date('2030-01-07'), hora_inicio: '15:00' },
+          { fecha: new Date('2030-01-05'), hora_inicio: '10:00' },
+          { fecha: new Date('2030-01-14'), hora_inicio: '09:00' },
+          { fecha: new Date('2030-01-14'), hora_inicio: '15:00' },
+        ],
+      },
+      {
+        id: 2,
+        nombre: 'Trekking',
+        descripcion: 'Caminata',
+        duracion_minutos: 90,
+        precio: 8000,
+        bloques: [],
+      },
+    ],
+  };
+
+  it('el catálogo solo consulta servicios activos', async () => {
+    const { lugarTuristico, service } = crear();
+    lugarTuristico.findFirst.mockResolvedValue(filaPublica);
+    await service.listarPublicos();
+    await service.obtenerPublico(3);
+    for (const metodo of [lugarTuristico.findMany, lugarTuristico.findFirst]) {
+      expect(metodo.mock.calls[0][0].include.servicios.where).toEqual({
+        estado: 'disponible',
+      });
+    }
+  });
+
+  it('el catálogo entrega cada servicio con su tarifa, horario y contacto', async () => {
+    const { lugarTuristico, service } = crear();
+    lugarTuristico.findMany.mockResolvedValue([filaPublica]);
+    const [lugar] = await service.listarPublicos();
+
+    expect(lugar.empresa).toEqual({
+      id: 2,
+      nombre_comercial: 'Andes',
+      contacto: { email: 'hola@andes.cl', telefono: null },
+    });
+    expect(
+      lugar.servicios.map(({ nombre, precio, horario }) => ({
+        nombre,
+        precio,
+        horario,
+      })),
+    ).toEqual([
+      {
+        nombre: 'Kayak',
+        precio: 12000,
+        horario: [
+          { dia: 1, horas: ['09:00', '15:00'] },
+          { dia: 6, horas: ['10:00'] },
+        ],
+      },
+      { nombre: 'Trekking', precio: 8000, horario: [] },
+    ]);
+    expect(lugar.servicios[0]).not.toHaveProperty('bloques');
+  });
+
   it('crear asocia el lugar a la empresa del usuario', async () => {
     const { lugarTuristico, service } = crear();
     lugarTuristico.create.mockResolvedValue(fila);
