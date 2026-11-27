@@ -186,4 +186,73 @@ describe('HorariosService', () => {
     ).rejects.toThrow('no encontrado');
     await expect(service.eliminar(1, 2)).rejects.toThrow('no encontrado');
   });
+
+  it('agrupa por servicio las salidas publicadas sin horario', async () => {
+    const bloque = (
+      id: number,
+      dia: string,
+      hora_inicio: string,
+      cupos = 20,
+    ) => ({
+      fecha: new Date(`${dia}T00:00:00Z`),
+      hora_inicio,
+      cupos_totales: cupos,
+      servicio: { id, nombre: `Servicio ${id}` },
+    });
+    const { prisma, service } = crear([
+      bloque(4, '2030-01-07', '11:00'),
+      bloque(4, '2030-01-07', '10:00'),
+      bloque(4, '2030-01-14', '10:00', 30),
+      bloque(5, '2030-01-12', '09:00'),
+    ]);
+    const grupos = await service.sueltas(1);
+    expect(grupos).toHaveLength(2);
+    expect(grupos[0]).toEqual({
+      servicio: { id: 4, nombre: 'Servicio 4' },
+      salidas: [{ dia: 1, horas: ['10:00', '11:00'] }],
+      desde: '2030-01-07',
+      hasta: '2030-01-14',
+      cupos_min: 20,
+      cupos_max: 30,
+      total: 3,
+    });
+    expect(prisma.bloqueHorario.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          aplicacion_id: null,
+          anulado: false,
+        }),
+      }),
+    );
+  });
+
+  it('sin salidas sueltas devuelve una lista vacía', async () => {
+    const { service } = crear();
+    await expect(service.sueltas(1)).resolves.toEqual([]);
+  });
+
+  it('no publica fechas en un servicio pausado', async () => {
+    const { prisma, tx, service } = crear();
+    prisma.servicio.findFirst.mockReturnValue({
+      estado: 'pausado',
+      duracion_minutos: 30,
+      lugar: { capacidad: 30 },
+    } as never);
+    const { resultados } = await service.aplicar(1, 2, { servicios: [pedido] });
+    expect(resultados[0].error).toContain('pausado');
+    expect(tx.aplicacionHorario.create).not.toHaveBeenCalled();
+  });
+
+  it('solo asigna servicios activos al crear un horario', async () => {
+    const { prisma, service } = crear();
+    await expect(
+      service.crear(1, { nombre: 'A', servicio_ids: [4], salidas }),
+    ).rejects.toThrow('activos');
+    expect(prisma.servicio.count).toHaveBeenCalledWith({
+      where: expect.objectContaining({
+        OR: [{ estado: 'disponible' }, { id: { in: [] } }],
+      }),
+    });
+    expect(prisma.horario.create).not.toHaveBeenCalled();
+  });
 });
