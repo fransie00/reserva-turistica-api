@@ -5,6 +5,7 @@ const fila = (estado: string, motivo_rechazo: string | null = null) => ({
   id: 1,
   estado,
   cantidad_personas: 2,
+  acompanantes: [{ nombre_completo: 'Ana Soto', rut: '11111111-1' }],
   motivo_rechazo,
   motivo_cancelacion: estado === 'cancelada' ? 'Mal tiempo' : null,
   fecha_solicitud: new Date('2026-11-20T12:00:00Z'),
@@ -47,6 +48,7 @@ describe('ReservasService', () => {
       id: 1,
       estado: 'pendiente',
       cantidad_personas: 2,
+      acompanantes: [{ nombre_completo: 'Ana Soto', rut: '11111111-1' }],
       motivo_rechazo: null,
       motivo_cancelacion: null,
       fecha_solicitud: new Date('2026-11-20T12:00:00Z'),
@@ -99,7 +101,12 @@ describe('ReservasService', () => {
       } as unknown as PrismaService);
       return { tx, service };
     };
-    const dto = { bloque_id: 5, cantidad_personas: 2 };
+    const acompanante = { nombre_completo: 'Ana Soto', rut: '11111111-1' };
+    const dto = {
+      bloque_id: 5,
+      cantidad_personas: 2,
+      acompanantes: [acompanante],
+    };
 
     it('descuenta cupos y registra la reserva a nombre del cliente', async () => {
       const { tx, service } = preparar();
@@ -115,6 +122,7 @@ describe('ReservasService', () => {
         bloque_id: 5,
         cantidad_personas: 2,
         notas: null,
+        acompanantes: { create: [acompanante] },
       });
     });
 
@@ -127,6 +135,17 @@ describe('ReservasService', () => {
         'ya no está disponible',
       );
       expect(tx.reserva.create).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ['faltan', []],
+      ['sobran', [acompanante, acompanante]],
+    ])('rechaza si %s acompañantes', async (_caso, acompanantes) => {
+      const { tx, service } = preparar();
+      await expect(
+        service.crear(7, { ...dto, acompanantes }),
+      ).rejects.toThrow('cada acompañante');
+      expect(tx.bloqueHorario.updateMany).not.toHaveBeenCalled();
     });
 
     it('rechaza si no alcanzan los cupos', async () => {

@@ -1,4 +1,8 @@
-import { ConflictException, Injectable } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+} from '@nestjs/common';
 import { esFuturo } from '../disponibilidad/reglas.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import type { CrearReservaDto } from './dto/crear-reserva.dto.js';
@@ -8,6 +12,10 @@ const seleccion = {
   id: true,
   estado: true,
   cantidad_personas: true,
+  acompanantes: {
+    select: { nombre_completo: true, rut: true },
+    orderBy: { id: 'asc' },
+  },
   motivo_rechazo: true,
   motivo_cancelacion: true,
   fecha_solicitud: true,
@@ -44,6 +52,7 @@ interface ReservaDb {
   id: number;
   estado: ReservaClienteDto['estado'];
   cantidad_personas: number;
+  acompanantes: ReservaClienteDto['acompanantes'];
   motivo_rechazo: string | null;
   motivo_cancelacion: string | null;
   fecha_solicitud: Date;
@@ -114,6 +123,13 @@ export class ReservasService {
     clienteId: number,
     dto: CrearReservaDto,
   ): Promise<ReservaClienteDto> {
+    const acompanantes = dto.acompanantes ?? [];
+    if (acompanantes.length !== dto.cantidad_personas - 1) {
+      throw new BadRequestException(
+        'Ingresa el nombre y RUT de cada acompañante',
+      );
+    }
+
     return this.prisma.$transaction(async (tx) => {
       const bloque = await tx.bloqueHorario.findFirst({
         where: {
@@ -157,6 +173,12 @@ export class ReservasService {
           bloque_id: dto.bloque_id,
           cantidad_personas: dto.cantidad_personas,
           notas: dto.notas || null,
+          acompanantes: {
+            create: acompanantes.map(({ nombre_completo, rut }) => ({
+              nombre_completo,
+              rut,
+            })),
+          },
         },
         select: seleccion,
       });

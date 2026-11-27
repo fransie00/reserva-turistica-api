@@ -1,12 +1,15 @@
-import { Transform } from 'class-transformer';
+import { Transform, Type } from 'class-transformer';
 import {
+  IsArray,
   IsInt,
   IsOptional,
   IsString,
   Max,
   MaxLength,
   Min,
+  ValidateNested,
 } from 'class-validator';
+import { AcompananteDto } from './acompanante.dto.js';
 
 export class CrearReservaDto {
   @IsInt({ message: 'Selecciona un horario' })
@@ -18,6 +21,13 @@ export class CrearReservaDto {
   @Min(1, { message: 'Indica al menos 1 persona' })
   @Max(10000, { message: 'La cantidad de personas es demasiado alta' })
   cantidad_personas: number;
+
+  /** Uno por cada persona además del cliente. El servicio exige la cantidad exacta. */
+  @IsOptional()
+  @IsArray({ message: 'La lista de acompañantes no es válida' })
+  @ValidateNested({ each: true })
+  @Type(() => AcompananteDto)
+  acompanantes?: AcompananteDto[];
 
   @IsOptional()
   @Transform(({ value }: { value: unknown }) =>
