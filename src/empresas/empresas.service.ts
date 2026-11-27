@@ -1,4 +1,8 @@
-import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import type { CambiarVerificacionDto } from './dto/cambiar-verificacion.dto.js';
 import type {
@@ -60,8 +64,11 @@ export class EmpresasService {
   }
 
   async obtenerMiEmpresa(usuarioId: number): Promise<EmpresaPrivadaDto> {
-    const empresa = await this.prisma.empresa.findUnique({ where: { usuario_id: usuarioId } });
-    if (!empresa) throw new NotFoundException('Aún no has creado el perfil de tu empresa');
+    const empresa = await this.prisma.empresa.findUnique({
+      where: { usuario_id: usuarioId },
+    });
+    if (!empresa)
+      throw new NotFoundException('Aún no has creado el perfil de tu empresa');
     return aPrivada(empresa);
   }
 
@@ -69,10 +76,17 @@ export class EmpresasService {
    * Crea el perfil o lo actualiza. Nunca modifica `verificada`: eso solo lo hace un admin.
    * Una vez aprobada la empresa, su RUT queda fijo: es lo que el admin revisó.
    */
-  async guardarMiEmpresa(usuarioId: number, dto: GuardarEmpresaDto): Promise<EmpresaPrivadaDto> {
-    const actual = await this.prisma.empresa.findUnique({ where: { usuario_id: usuarioId } });
+  async guardarMiEmpresa(
+    usuarioId: number,
+    dto: GuardarEmpresaDto,
+  ): Promise<EmpresaPrivadaDto> {
+    const actual = await this.prisma.empresa.findUnique({
+      where: { usuario_id: usuarioId },
+    });
     if (actual?.verificada && actual.rut !== dto.rut) {
-      throw new ConflictException('No puedes cambiar el RUT de una empresa ya aprobada');
+      throw new ConflictException(
+        'No puedes cambiar el RUT de una empresa ya aprobada',
+      );
     }
     try {
       const empresa = await this.prisma.empresa.upsert({
@@ -92,19 +106,30 @@ export class EmpresasService {
   async listarTodas(): Promise<EmpresaAdminDto[]> {
     const empresas = await this.prisma.empresa.findMany({
       include: {
-        usuario: { select: { id: true, nombre_completo: true, email: true, activo: true } },
+        usuario: {
+          select: {
+            id: true,
+            nombre_completo: true,
+            email: true,
+            activo: true,
+          },
+        },
       },
       orderBy: [{ verificada: 'asc' }, { creado_en: 'desc' }],
     });
     return empresas.map((e) => ({ ...aPrivada(e), usuario: e.usuario }));
   }
 
-  async cambiarVerificacion(id: number, dto: CambiarVerificacionDto): Promise<EmpresaPrivadaDto> {
+  async cambiarVerificacion(
+    id: number,
+    dto: CambiarVerificacionDto,
+  ): Promise<EmpresaPrivadaDto> {
     const resultado = await this.prisma.empresa.updateManyAndReturn({
       where: { id },
       data: { verificada: dto.verificada },
     });
-    if (resultado.length === 0) throw new NotFoundException('Empresa no encontrada');
+    if (resultado.length === 0)
+      throw new NotFoundException('Empresa no encontrada');
     return aPrivada(resultado[0]);
   }
 

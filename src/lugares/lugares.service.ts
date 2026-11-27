@@ -1,13 +1,30 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import { aFechaTexto } from '../common/utils/fecha.util.js';
+import { porComenzar } from '../disponibilidad/reglas.js';
 import { PrismaService } from '../prisma/prisma.service.js';
-import { AlmacenImagenes, MAX_IMAGENES, type ArchivoSubido } from './almacen-imagenes.service.js';
-import type { ActualizarLugarDto, GuardarLugarDto, HorarioDto } from './dto/guardar-lugar.dto.js';
-import type { LugarDetalleDto, LugarDto, LugarPublicoDto } from './dto/lugar-response.dto.js';
+import {
+  AlmacenImagenes,
+  MAX_IMAGENES,
+  type ArchivoSubido,
+} from './almacen-imagenes.service.js';
+import type {
+  ActualizarLugarDto,
+  GuardarLugarDto,
+} from './dto/guardar-lugar.dto.js';
+import type {
+  LugarCatalogoDto,
+  LugarDetalleDto,
+  LugarDto,
+  LugarPublicoDto,
+} from './dto/lugar-response.dto.js';
 
 const LIMITE_LISTADO = 100;
 
 const incluir = {
-  horarios: { orderBy: { dia: 'asc' } },
   imagenes: { orderBy: { id: 'asc' } },
 } as const;
 
@@ -31,7 +48,10 @@ const serviciosPublicos = {
 } as const;
 
 /** Lo que ve un cliente: lugar activo de una empresa aprobada con la cuenta activa. */
-const visible = { activo: true, empresa: { verificada: true, usuario: { activo: true } } };
+const visible = {
+  activo: true,
+  empresa: { verificada: true, usuario: { activo: true } },
+};
 
 interface LugarDb {
   id: number;
@@ -40,7 +60,6 @@ interface LugarDb {
   direccion: string;
   ciudad: string;
   capacidad: number;
-  horarios: { dia: number; apertura: string; cierre: string }[];
   imagenes: { id: number; archivo: string }[];
 }
 
@@ -51,7 +70,6 @@ const aDto = (l: LugarDb): LugarDto => ({
   direccion: l.direccion,
   ciudad: l.ciudad,
   capacidad: l.capacidad,
-  horarios: l.horarios.map(({ dia, apertura, cierre }) => ({ dia, apertura, cierre })),
   imagenes: l.imagenes.map((i) => ({ id: i.id, url: `/uploads/${i.archivo}` })),
 });
 
@@ -59,7 +77,7 @@ const aPublico = (
   l: LugarDb & { empresa: { id: number; nombre_comercial: string } },
 ): LugarPublicoDto => ({ ...aDto(l), empresa: l.empresa });
 
-/** Datos de la tabla principal y horarios, copiados campo a campo. */
+/** Datos de la tabla principal, copiados campo a campo. */
 const datosDe = (dto: GuardarLugarDto) => ({
   nombre: dto.nombre,
   descripcion: dto.descripcion,
@@ -68,14 +86,6 @@ const datosDe = (dto: GuardarLugarDto) => ({
   capacidad: dto.capacidad,
 });
 
-const horariosDe = (horarios: HorarioDto[]) =>
-  horarios.map(({ dia, apertura, cierre }) => {
-    if (cierre <= apertura) {
-      throw new BadRequestException('La hora de cierre debe ser posterior a la de apertura');
-    }
-    return { dia, apertura, cierre };
-  });
-
 @Injectable()
 export class LugaresService {
   constructor(
@@ -83,14 +93,37 @@ export class LugaresService {
     private readonly almacen: AlmacenImagenes,
   ) {}
 
-  async listarPublicos(): Promise<LugarPublicoDto[]> {
+  async listarPublicos(): Promise<LugarCatalogoDto[]> {
     const lugares = await this.prisma.lugarTuristico.findMany({
       where: visible,
-      include: incluirPublico,
+      include: {
+        ...incluirPublico,
+        // El primer bloque reservable de cada servicio.
+        servicios: {
+          where: { estado: 'disponible' },
+          select: {
+            bloques: {
+              where: {
+                estado: 'disponible',
+                cupos_disponibles: { gt: 0 },
+                ...porComenzar(),
+              },
+              orderBy: { fecha: 'asc' },
+              take: 1,
+              select: { fecha: true },
+            },
+          },
+        },
+      },
       orderBy: { creado_en: 'desc' },
       take: LIMITE_LISTADO,
     });
-    return lugares.map(aPublico);
+    return lugares.map((l) => {
+      const fechas = (l.servicios ?? []).flatMap((s) =>
+        s.bloques.map((b) => aFechaTexto(b.fecha)),
+      );
+      return { ...aPublico(l), proxima_fecha: fechas.sort()[0] ?? null };
+    });
   }
 
   async obtenerPublico(id: number): Promise<LugarDetalleDto> {
@@ -101,7 +134,10 @@ export class LugaresService {
     if (!lugar) throw new NotFoundException('Lugar turístico no encontrado');
     return {
       ...aPublico(lugar),
-      servicios: lugar.servicios.map((s) => ({ ...s, reservable: s.estado === 'disponible' })),
+      servicios: lugar.servicios.map((s) => ({
+        ...s,
+        reservable: s.estado === 'disponible',
+      })),
     };
   }
 
@@ -123,7 +159,6 @@ export class LugaresService {
     dto: GuardarLugarDto,
     archivos: ArchivoSubido[],
   ): Promise<LugarDto> {
-    const horarios = horariosDe(dto.horarios);
     this.exigirCantidadImagenes(archivos.length);
     const empresa = await this.prisma.empresa.findUniqueOrThrow({
       where: { usuario_id: usuarioId },
@@ -136,7 +171,6 @@ export class LugaresService {
         data: {
           ...datosDe(dto),
           empresa_id: empresa.id,
-          horarios: { create: horarios },
           imagenes: { create: nombres.map((archivo) => ({ archivo })) },
         },
         include: incluir,
@@ -155,10 +189,13 @@ export class LugaresService {
     archivos: ArchivoSubido[],
   ): Promise<LugarDto> {
     const actual = await this.buscarPropio(usuarioId, id);
-    const horarios = horariosDe(dto.horarios);
     // Solo cuentan las imágenes de este lugar: ids ajenos se ignoran.
-    const quitadas = actual.imagenes.filter((i) => dto.eliminar_imagenes?.includes(i.id));
-    this.exigirCantidadImagenes(actual.imagenes.length - quitadas.length + archivos.length);
+    const quitadas = actual.imagenes.filter((i) =>
+      dto.eliminar_imagenes?.includes(i.id),
+    );
+    this.exigirCantidadImagenes(
+      actual.imagenes.length - quitadas.length + archivos.length,
+    );
 
     const nombres = await this.almacen.guardar(archivos);
     let lugar: LugarDb;
@@ -167,7 +204,6 @@ export class LugaresService {
         where: { id },
         data: {
           ...datosDe(dto),
-          horarios: { deleteMany: {}, create: horarios },
           imagenes: {
             deleteMany: { id: { in: quitadas.map((i) => i.id) } },
             create: nombres.map((archivo) => ({ archivo })),
@@ -189,7 +225,8 @@ export class LugaresService {
       where: { id, activo: true, empresa: { usuario_id: usuarioId } },
       data: { activo: false },
     });
-    if (count === 0) throw new NotFoundException('Lugar turístico no encontrado');
+    if (count === 0)
+      throw new NotFoundException('Lugar turístico no encontrado');
   }
 
   /** Un lugar de otra empresa responde 404, igual que uno inexistente. */
@@ -205,7 +242,9 @@ export class LugaresService {
   private exigirCantidadImagenes(total: number): void {
     if (total < 1) throw new BadRequestException('Agrega al menos una imagen');
     if (total > MAX_IMAGENES) {
-      throw new BadRequestException(`Máximo ${MAX_IMAGENES} imágenes por lugar`);
+      throw new BadRequestException(
+        `Máximo ${MAX_IMAGENES} imágenes por lugar`,
+      );
     }
   }
 }

@@ -13,10 +13,12 @@ const base = {
 };
 
 const errores = async (plain: object) =>
-  (await validate(plainToInstance(RegisterDto, plain), {
-    whitelist: true,
-    forbidNonWhitelisted: true,
-  })).map((e) => e.property);
+  (
+    await validate(plainToInstance(RegisterDto, plain), {
+      whitelist: true,
+      forbidNonWhitelisted: true,
+    })
+  ).map((e) => e.property);
 
 describe('rut.util', () => {
   it('normaliza puntos, guion y K minúscula', () => {
@@ -46,7 +48,11 @@ describe('RegisterDto', () => {
   });
 
   it('rechaza contraseña corta y RUT inválido', async () => {
-    const props = await errores({ ...base, password: '1234', rut: '12345678-9' });
+    const props = await errores({
+      ...base,
+      password: '1234',
+      rut: '12345678-9',
+    });
     expect(props).toEqual(expect.arrayContaining(['password', 'rut']));
   });
 

@@ -6,17 +6,33 @@ import type { PrismaService } from '../prisma/prisma.service.js';
 import { GuardarServicioDto } from './dto/guardar-servicio.dto.js';
 import { ServiciosService } from './servicios.service.js';
 
-const dto = { lugar_id: 3, nombre: 'Lancha', descripcion: 'Paseo', duracion_minutos: 60, precio: 15000 };
+const dto = {
+  lugar_id: 3,
+  nombre: 'Lancha',
+  descripcion: 'Paseo',
+  duracion_minutos: 60,
+  precio: 15000,
+};
 
 const crear = () => {
-  const servicio = { findMany: vi.fn(), findFirst: vi.fn(), create: vi.fn(), update: vi.fn() };
+  const servicio = {
+    findMany: vi.fn(),
+    findFirst: vi.fn(),
+    create: vi.fn(),
+    update: vi.fn(),
+  };
   const lugarTuristico = { findFirst: vi.fn().mockResolvedValue({ id: 3 }) };
-  const service = new ServiciosService({ servicio, lugarTuristico } as unknown as PrismaService);
+  const service = new ServiciosService({
+    servicio,
+    lugarTuristico,
+  } as unknown as PrismaService);
   return { servicio, lugarTuristico, service };
 };
 
 const camposInvalidos = async (cambios: object) =>
-  (await validate(plainToInstance(GuardarServicioDto, { ...dto, ...cambios }))).map((e) => e.property);
+  (
+    await validate(plainToInstance(GuardarServicioDto, { ...dto, ...cambios }))
+  ).map((e) => e.property);
 
 describe('ServiciosService', () => {
   it('listarMios filtra por la empresa del usuario', async () => {
@@ -31,7 +47,9 @@ describe('ServiciosService', () => {
     const { servicio, lugarTuristico, service } = crear();
     await service.crear(5, dto);
     expect(lugarTuristico.findFirst.mock.calls[0][0].where).toEqual({
-      id: 3, activo: true, empresa: { usuario_id: 5 },
+      id: 3,
+      activo: true,
+      empresa: { usuario_id: 5 },
     });
     expect(servicio.create.mock.calls[0][0].data).toEqual(dto);
   });
@@ -41,7 +59,9 @@ describe('ServiciosService', () => {
     lugarTuristico.findFirst.mockResolvedValue(null);
     servicio.findFirst.mockResolvedValue({ id: 1 });
     await expect(service.crear(5, dto)).rejects.toThrow(BadRequestException);
-    await expect(service.actualizar(5, 1, dto)).rejects.toThrow(BadRequestException);
+    await expect(service.actualizar(5, 1, dto)).rejects.toThrow(
+      BadRequestException,
+    );
     expect(servicio.create).not.toHaveBeenCalled();
     expect(servicio.update).not.toHaveBeenCalled();
   });
@@ -49,17 +69,28 @@ describe('ServiciosService', () => {
   it('editar o cambiar estado de un servicio ajeno → 404', async () => {
     const { servicio, service } = crear();
     servicio.findFirst.mockResolvedValue(null);
-    await expect(service.actualizar(5, 1, dto)).rejects.toThrow(NotFoundException);
-    await expect(service.cambiarEstado(5, 1, 'pausado')).rejects.toThrow(NotFoundException);
+    await expect(service.actualizar(5, 1, dto)).rejects.toThrow(
+      NotFoundException,
+    );
+    await expect(service.cambiarEstado(5, 1, 'pausado')).rejects.toThrow(
+      NotFoundException,
+    );
     expect(servicio.update).not.toHaveBeenCalled();
   });
 
   it('valida lugar, campos obligatorios, duración y precio', async () => {
     expect(await camposInvalidos({})).toEqual([]);
     expect(await camposInvalidos({ precio: 0 })).toEqual([]);
-    expect(await camposInvalidos({ lugar_id: undefined })).toEqual(['lugar_id']);
-    expect(await camposInvalidos({ nombre: '  ', descripcion: '' })).toEqual(['nombre', 'descripcion']);
-    expect(await camposInvalidos({ duracion_minutos: 0 })).toEqual(['duracion_minutos']);
+    expect(await camposInvalidos({ lugar_id: undefined })).toEqual([
+      'lugar_id',
+    ]);
+    expect(await camposInvalidos({ nombre: '  ', descripcion: '' })).toEqual([
+      'nombre',
+      'descripcion',
+    ]);
+    expect(await camposInvalidos({ duracion_minutos: 0 })).toEqual([
+      'duracion_minutos',
+    ]);
     expect(await camposInvalidos({ precio: -1 })).toEqual(['precio']);
     expect(await camposInvalidos({ precio: undefined })).toEqual(['precio']);
   });

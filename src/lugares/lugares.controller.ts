@@ -19,9 +19,20 @@ import { Roles } from '../auth/decorators/roles.decorator.js';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard.js';
 import { RolesGuard } from '../auth/guards/roles.guard.js';
 import { EmpresaAprobadaGuard } from '../empresas/guards/empresa-aprobada.guard.js';
-import { MAX_BYTES_IMAGEN, MAX_IMAGENES, type ArchivoSubido } from './almacen-imagenes.service.js';
-import { ActualizarLugarDto, GuardarLugarDto } from './dto/guardar-lugar.dto.js';
-import type { LugarDetalleDto, LugarDto, LugarPublicoDto } from './dto/lugar-response.dto.js';
+import {
+  MAX_BYTES_IMAGEN,
+  MAX_IMAGENES,
+  type ArchivoSubido,
+} from './almacen-imagenes.service.js';
+import {
+  ActualizarLugarDto,
+  GuardarLugarDto,
+} from './dto/guardar-lugar.dto.js';
+import type {
+  LugarDetalleDto,
+  LugarDto,
+  LugarPublicoDto,
+} from './dto/lugar-response.dto.js';
 import { LugaresService } from './lugares.service.js';
 
 /** Gestión: solo cuentas `empresa` aprobadas por un administrador. */

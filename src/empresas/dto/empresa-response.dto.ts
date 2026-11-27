@@ -16,5 +16,10 @@ export interface EmpresaPrivadaDto extends EmpresaPublicaDto {
 
 /** Vista del admin: incluye al dueño de la cuenta. */
 export interface EmpresaAdminDto extends EmpresaPrivadaDto {
-  usuario: { id: number; nombre_completo: string; email: string; activo: boolean };
+  usuario: {
+    id: number;
+    nombre_completo: string;
+    email: string;
+    activo: boolean;
+  };
 }

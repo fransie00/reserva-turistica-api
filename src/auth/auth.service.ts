@@ -9,7 +9,10 @@ import {
 import { JwtService } from '@nestjs/jwt';
 import bcrypt from 'bcrypt';
 import { PrismaService } from '../prisma/prisma.service.js';
-import type { AuthResponseDto, UsuarioPublicoDto } from './dto/auth-response.dto.js';
+import type {
+  AuthResponseDto,
+  UsuarioPublicoDto,
+} from './dto/auth-response.dto.js';
 import type { LoginDto } from './dto/login.dto.js';
 import type { RegisterDto } from './dto/register.dto.js';
 import type { JwtPayload } from './interfaces/jwt-payload.interface.js';
@@ -31,7 +34,9 @@ export class AuthService {
   ) {}
 
   async register(dto: RegisterDto): Promise<AuthResponseDto> {
-    const rol = await this.prisma.rol.findUnique({ where: { nombre: dto.rol } });
+    const rol = await this.prisma.rol.findUnique({
+      where: { nombre: dto.rol },
+    });
     if (!rol) {
       throw new InternalServerErrorException(
         'Roles no inicializados. Ejecuta el seed (pnpm prisma:seed).',
@@ -90,7 +95,9 @@ export class AuthService {
     return aUsuarioPublico(usuario);
   }
 
-  private async emitirSesion(usuario: UsuarioPublicoDto): Promise<AuthResponseDto> {
+  private async emitirSesion(
+    usuario: UsuarioPublicoDto,
+  ): Promise<AuthResponseDto> {
     const payload: JwtPayload = {
       sub: usuario.id,
       email: usuario.email,
@@ -104,7 +111,9 @@ export class AuthService {
     return this.dummyHash;
   }
 
-  private esViolacionUnica(error: unknown): error is { code: string; meta?: unknown; message?: string } {
+  private esViolacionUnica(
+    error: unknown,
+  ): error is { code: string; meta?: unknown; message?: string } {
     return (
       typeof error === 'object' &&
       error !== null &&
@@ -113,8 +122,12 @@ export class AuthService {
     );
   }
 
-  private mensajeConflicto(error: { meta?: unknown; message?: string }): string {
-    const pista = `${JSON.stringify(error.meta ?? '')} ${error.message ?? ''}`.toLowerCase();
+  private mensajeConflicto(error: {
+    meta?: unknown;
+    message?: string;
+  }): string {
+    const pista =
+      `${JSON.stringify(error.meta ?? '')} ${error.message ?? ''}`.toLowerCase();
     if (pista.includes('email')) return 'El email ya está registrado';
     if (pista.includes('rut')) return 'El RUT ya está registrado';
     return 'El email o el RUT ya están registrados';

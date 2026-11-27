@@ -6,6 +6,7 @@ const fila = (estado: string, motivo_rechazo: string | null = null) => ({
   estado,
   cantidad_personas: 2,
   motivo_rechazo,
+  motivo_cancelacion: estado === 'cancelada' ? 'Mal tiempo' : null,
   fecha_solicitud: new Date('2026-11-20T12:00:00Z'),
   bloque: {
     fecha: new Date('2026-12-05T00:00:00Z'),
@@ -14,7 +15,14 @@ const fila = (estado: string, motivo_rechazo: string | null = null) => ({
     servicio: {
       id: 4,
       nombre: 'Kayak',
-      lugar: { id: 3, nombre: 'Lago', empresa: { nombre_comercial: 'Aventura' } },
+      lugar: {
+        id: 3,
+        nombre: 'Lago',
+        empresa: {
+          nombre_comercial: 'Aventura',
+          usuario: { email: 'a@b.cl', telefono: null },
+        },
+      },
     },
   },
 });
@@ -40,31 +48,42 @@ describe('ReservasService', () => {
       estado: 'pendiente',
       cantidad_personas: 2,
       motivo_rechazo: null,
+      motivo_cancelacion: null,
       fecha_solicitud: new Date('2026-11-20T12:00:00Z'),
       fecha: '2026-12-05',
       hora_inicio: '09:00',
       hora_fin: '11:00',
       servicio: { id: 4, nombre: 'Kayak' },
       lugar: { id: 3, nombre: 'Lago' },
-      empresa: { nombre_comercial: 'Aventura' },
+      empresa: { nombre_comercial: 'Aventura', contacto: null },
     });
   });
 
   it('solo expone el motivo de rechazo en reservas rechazadas', async () => {
     const { service } = crear(
-      ['rechazada', 'pendiente', 'aceptada', 'cancelada'].map((e) => fila(e, 'Sin cupos')),
+      ['rechazada', 'pendiente', 'aceptada', 'cancelada'].map((e) =>
+        fila(e, 'Sin cupos'),
+      ),
     );
     const motivos = (await service.listarMias(7)).map((r) => r.motivo_rechazo);
     expect(motivos).toEqual(['Sin cupos', null, null, null]);
   });
 
+  it('en una cancelada entrega el motivo y cómo contactar a la empresa', async () => {
+    const { service } = crear([fila('cancelada')]);
+    const [reserva] = await service.listarMias(7);
+    expect(reserva.motivo_cancelacion).toBe('Mal tiempo');
+    expect(reserva.empresa.contacto).toEqual({
+      email: 'a@b.cl',
+      telefono: null,
+    });
+  });
+
   describe('crear', () => {
-    // 2030-01-07 es lunes
     const bloque = {
       fecha: new Date('2030-01-07T00:00:00Z'),
       hora_inicio: '09:00',
       hora_fin: '11:00',
-      servicio: { lugar: { horarios: [{ dia: 1, apertura: '09:00', cierre: '18:00' }] } },
     };
     const preparar = (encontrado: object | null = bloque, descontados = 1) => {
       const tx = {
@@ -75,14 +94,18 @@ describe('ReservasService', () => {
         reserva: { create: vi.fn().mockResolvedValue(fila('pendiente')) },
       };
       const $transaction = vi.fn((fn: (t: typeof tx) => unknown) => fn(tx));
-      const service = new ReservasService({ $transaction } as unknown as PrismaService);
+      const service = new ReservasService({
+        $transaction,
+      } as unknown as PrismaService);
       return { tx, service };
     };
     const dto = { bloque_id: 5, cantidad_personas: 2 };
 
     it('descuenta cupos y registra la reserva a nombre del cliente', async () => {
       const { tx, service } = preparar();
-      await expect(service.crear(7, dto)).resolves.toMatchObject({ estado: 'pendiente' });
+      await expect(service.crear(7, dto)).resolves.toMatchObject({
+        estado: 'pendiente',
+      });
       expect(tx.bloqueHorario.updateMany.mock.calls[0][0]).toEqual({
         where: { id: 5, estado: 'disponible', cupos_disponibles: { gte: 2 } },
         data: { cupos_disponibles: { decrement: 2 } },
@@ -98,10 +121,11 @@ describe('ReservasService', () => {
     it.each([
       ['no existe o no se ofrece', null],
       ['ya pasó', { ...bloque, fecha: new Date('2020-01-06T00:00:00Z') }],
-      ['quedó fuera del horario', { ...bloque, hora_inicio: '08:00' }],
     ])('rechaza un bloque que %s', async (_caso, encontrado) => {
       const { tx, service } = preparar(encontrado);
-      await expect(service.crear(7, dto)).rejects.toThrow('ya no está disponible');
+      await expect(service.crear(7, dto)).rejects.toThrow(
+        'ya no está disponible',
+      );
       expect(tx.reserva.create).not.toHaveBeenCalled();
     });
 
