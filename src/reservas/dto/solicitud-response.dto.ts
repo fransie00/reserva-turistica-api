@@ -9,6 +9,7 @@ export interface SolicitudDto {
   hora_inicio: string;
   hora_fin: string;
   cantidad_personas: number;
+  acompanantes: { nombre_completo: string; rut: string }[];
   notas: string | null;
   fecha_solicitud: Date;
   motivo_rechazo: string | null;

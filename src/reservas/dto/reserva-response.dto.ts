@@ -9,6 +9,7 @@ export interface ReservaClienteDto {
   hora_inicio: string;
   hora_fin: string;
   cantidad_personas: number;
+  acompanantes: { nombre_completo: string; rut: string }[];
   fecha_solicitud: Date;
   /** Solo tiene valor si la reserva está rechazada. */
   motivo_rechazo: string | null;

@@ -12,6 +12,10 @@ const seleccion = {
   id: true,
   estado: true,
   cantidad_personas: true,
+  acompanantes: {
+    select: { nombre_completo: true, rut: true },
+    orderBy: { id: 'asc' },
+  },
   notas: true,
   motivo_rechazo: true,
   motivo_cancelacion: true,

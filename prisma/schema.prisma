@@ -215,8 +215,22 @@ model Reserva {
 
   cliente Usuario       @relation(fields: [cliente_id], references: [id])
   bloque  BloqueHorario @relation(fields: [bloque_id], references: [id])
+  acompanantes Acompanante[]
 
   @@index([cliente_id, fecha_solicitud])
   @@index([bloque_id])
   @@map("reservas")
+}
+
+// Asistentes además del cliente: una reserva de N personas tiene N - 1.
+model Acompanante {
+  id              Int    @id @default(autoincrement())
+  reserva_id      Int
+  nombre_completo String
+  rut             String
+
+  reserva Reserva @relation(fields: [reserva_id], references: [id], onDelete: Cascade)
+
+  @@index([reserva_id])
+  @@map("acompanantes")
 }
