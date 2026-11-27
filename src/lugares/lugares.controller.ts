@@ -28,11 +28,7 @@ import {
   ActualizarLugarDto,
   GuardarLugarDto,
 } from './dto/guardar-lugar.dto.js';
-import type {
-  LugarDetalleDto,
-  LugarDto,
-  LugarPublicoDto,
-} from './dto/lugar-response.dto.js';
+import type { LugarDetalleDto, LugarDto } from './dto/lugar-response.dto.js';
 import { LugaresService } from './lugares.service.js';
 
 /** Gestión: solo cuentas `empresa` aprobadas por un administrador. */
@@ -41,6 +37,10 @@ const SoloEmpresaAprobada = () =>
     UseGuards(JwtAuthGuard, RolesGuard, EmpresaAprobadaGuard),
     Roles('empresa'),
   );
+
+/** Catálogo: solo cuentas `cliente` con sesión iniciada. */
+const SoloCliente = () =>
+  applyDecorators(UseGuards(JwtAuthGuard, RolesGuard), Roles('cliente'));
 
 // Los guards corren antes que multer: sin permiso no se procesa ningún archivo.
 const Imagenes = () =>
@@ -54,9 +54,9 @@ const Imagenes = () =>
 export class LugaresController {
   constructor(private readonly lugares: LugaresService) {}
 
-  /** Catálogo público. */
   @Get()
-  listar(): Promise<LugarPublicoDto[]> {
+  @SoloCliente()
+  listar(): Promise<LugarDetalleDto[]> {
     return this.lugares.listarPublicos();
   }
 
@@ -78,6 +78,7 @@ export class LugaresController {
   }
 
   @Get(':id')
+  @SoloCliente()
   detalle(@Param('id', ParseIntPipe) id: number): Promise<LugarDetalleDto> {
     return this.lugares.obtenerPublico(id);
   }
