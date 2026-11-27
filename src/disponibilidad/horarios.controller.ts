@@ -21,6 +21,7 @@ import type {
   HorarioDto,
   ImpactoDto,
   ResumenServicioDto,
+  SalidasSueltasDto,
 } from './dto/horario-response.dto.js';
 import { HorariosService } from './horarios.service.js';
 
@@ -34,6 +35,11 @@ export class HorariosController {
   @Get('mios')
   listar(@CurrentUser('id') usuarioId: number): Promise<HorarioDto[]> {
     return this.horarios.listar(usuarioId);
+  }
+
+  @Get('sueltas')
+  sueltas(@CurrentUser('id') usuarioId: number): Promise<SalidasSueltasDto[]> {
+    return this.horarios.sueltas(usuarioId);
   }
 
   @Get('resumen')

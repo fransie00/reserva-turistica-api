@@ -24,6 +24,7 @@ import type {
   ResultadoServicioDto,
   ResumenServicioDto,
   SalidasDia,
+  SalidasSueltasDto,
 } from './dto/horario-response.dto.js';
 import { aHora, aMinutos, esFuturo, porComenzar } from './reglas.js';
 
@@ -113,6 +114,62 @@ export class HorariosService {
     return horarios.map(aDto);
   }
 
+  /**
+   * Salidas por comenzar sin horario (publicadas antes de que existieran los horarios),
+   * agrupadas por servicio. Las anuladas no cuentan.
+   */
+  async sueltas(usuarioId: number): Promise<SalidasSueltasDto[]> {
+    const bloques = await this.prisma.bloqueHorario.findMany({
+      where: {
+        aplicacion_id: null,
+        anulado: false,
+        servicio: servicioPropio(usuarioId),
+        ...porComenzar(),
+      },
+      orderBy: [
+        { servicio: { nombre: 'asc' } },
+        { servicio_id: 'asc' },
+        { fecha: 'asc' },
+      ],
+      select: {
+        fecha: true,
+        hora_inicio: true,
+        cupos_totales: true,
+        servicio: { select: { id: true, nombre: true, estado: true } },
+      },
+    });
+
+    const porServicio = new Map<number, typeof bloques>();
+    for (const bloque of bloques) {
+      const grupo = porServicio.get(bloque.servicio.id);
+      if (grupo) grupo.push(bloque);
+      else porServicio.set(bloque.servicio.id, [bloque]);
+    }
+
+    return [...porServicio.values()].map((grupo) => {
+      const horasPorDia = new Map<number, Set<string>>();
+      for (const { fecha, hora_inicio } of grupo) {
+        const dia = diaSemana(fecha);
+        horasPorDia.set(
+          dia,
+          (horasPorDia.get(dia) ?? new Set()).add(hora_inicio),
+        );
+      }
+      const cupos = grupo.map((b) => b.cupos_totales);
+      return {
+        servicio: grupo[0].servicio,
+        salidas: ordenar(
+          [...horasPorDia].map(([dia, horas]) => ({ dia, horas: [...horas] })),
+        ),
+        desde: aFechaTexto(grupo[0].fecha),
+        hasta: aFechaTexto(grupo[grupo.length - 1].fecha),
+        cupos_min: Math.min(...cupos),
+        cupos_max: Math.max(...cupos),
+        total: grupo.length,
+      };
+    });
+  }
+
   async crear(usuarioId: number, dto: GuardarHorarioDto): Promise<HorarioDto> {
     const empresa = await this.prisma.empresa.findUniqueOrThrow({
       where: { usuario_id: usuarioId },
@@ -141,8 +198,12 @@ export class HorariosService {
     id: number,
     dto: GuardarHorarioDto,
   ): Promise<HorarioDto> {
-    await this.buscarPropio(usuarioId, id);
-    const servicios = await this.serviciosPropios(usuarioId, dto.servicio_ids);
+    const actual = await this.buscarPropio(usuarioId, id);
+    const servicios = await this.serviciosPropios(
+      usuarioId,
+      dto.servicio_ids,
+      actual.servicios.map((s) => s.id),
+    );
     try {
       const horario = await this.prisma.horario.update({
         where: { id },
@@ -305,6 +366,7 @@ export class HorariosService {
       select: {
         id: true,
         nombre: true,
+        estado: true,
         duracion_minutos: true,
         lugar: { select: { id: true, nombre: true, capacidad: true } },
         aplicaciones: {
@@ -345,12 +407,23 @@ export class HorariosService {
     });
   }
 
-  private async serviciosPropios(usuarioId: number, ids: number[]) {
+  /** Solo se asignan servicios activos; uno pausado que ya estaba asignado se conserva. */
+  private async serviciosPropios(
+    usuarioId: number,
+    ids: number[],
+    asignados: number[] = [],
+  ) {
     const count = await this.prisma.servicio.count({
-      where: { id: { in: ids }, ...servicioPropio(usuarioId) },
+      where: {
+        id: { in: ids },
+        ...servicioPropio(usuarioId),
+        OR: [{ estado: 'disponible' }, { id: { in: asignados } }],
+      },
     });
     if (count !== ids.length) {
-      throw new BadRequestException('Selecciona servicios de tu empresa');
+      throw new BadRequestException(
+        'Selecciona servicios activos de tu empresa',
+      );
     }
     return ids.map((id) => ({ id }));
   }
@@ -379,12 +452,18 @@ export class HorariosService {
     const servicio = await this.prisma.servicio.findFirst({
       where: { id: servicio_id, ...servicioPropio(usuarioId) },
       select: {
+        estado: true,
         duracion_minutos: true,
         lugar: { select: { capacidad: true } },
       },
     });
     if (!servicio)
       throw new BadRequestException('Ese servicio no es de tu empresa');
+    if (servicio.estado === 'pausado') {
+      throw new BadRequestException(
+        'El servicio está pausado: actívalo para publicar fechas',
+      );
+    }
     if (cupos > servicio.lugar.capacidad) {
       throw new BadRequestException(
         `Los cupos no pueden superar la capacidad del lugar (${servicio.lugar.capacidad})`,

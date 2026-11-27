@@ -1,3 +1,5 @@
+import type { EstadoServicio } from '../../generated/prisma/client.js';
+
 export interface SalidasDia {
   /** 1 = lunes ... 7 = domingo */
   dia: number;
@@ -40,6 +42,7 @@ export interface AplicacionDto {
 export interface ResumenServicioDto {
   id: number;
   nombre: string;
+  estado: EstadoServicio;
   lugar: { id: number; nombre: string; capacidad: number };
   duracion_minutos: number;
   horarios: { id: number; nombre: string }[];
@@ -48,6 +51,18 @@ export interface ResumenServicioDto {
   /** Última fecha con bloques publicados (`YYYY-MM-DD`). */
   hasta: string | null;
   proximos: number;
+}
+
+/** Salidas publicadas de un servicio que no pertenecen a ningún horario. */
+export interface SalidasSueltasDto {
+  servicio: { id: number; nombre: string; estado: EstadoServicio };
+  salidas: SalidasDia[];
+  /** Primera y última fecha (`YYYY-MM-DD`). */
+  desde: string;
+  hasta: string;
+  cupos_min: number;
+  cupos_max: number;
+  total: number;
 }
 
 /** Qué pasaría al eliminar un horario. Solo cuenta las salidas que aún no empiezan. */
