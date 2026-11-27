@@ -1,5 +1,13 @@
 import { Transform } from 'class-transformer';
-import { IsEnum, IsInt, IsNotEmpty, IsString, Max, MaxLength, Min } from 'class-validator';
+import {
+  IsEnum,
+  IsInt,
+  IsNotEmpty,
+  IsString,
+  Max,
+  MaxLength,
+  Min,
+} from 'class-validator';
 import { EstadoServicio } from '../../generated/prisma/enums.js';
 
 const trim = ({ value }: { value: unknown }): unknown =>
@@ -20,7 +28,9 @@ export class GuardarServicioDto {
   @Transform(trim)
   @IsString({ message: 'La descripción es obligatoria' })
   @IsNotEmpty({ message: 'La descripción es obligatoria' })
-  @MaxLength(2000, { message: 'La descripción no puede superar 2000 caracteres' })
+  @MaxLength(2000, {
+    message: 'La descripción no puede superar 2000 caracteres',
+  })
   descripcion: string;
 
   @IsInt({ message: 'La duración debe ser un número entero de minutos' })

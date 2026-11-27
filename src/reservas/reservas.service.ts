@@ -1,5 +1,5 @@
 import { ConflictException, Injectable } from '@nestjs/common';
-import { dentroDelHorario, esFuturo } from '../disponibilidad/reglas.js';
+import { esFuturo } from '../disponibilidad/reglas.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import type { CrearReservaDto } from './dto/crear-reserva.dto.js';
 import type { ReservaClienteDto } from './dto/reserva-response.dto.js';
@@ -9,6 +9,7 @@ const seleccion = {
   estado: true,
   cantidad_personas: true,
   motivo_rechazo: true,
+  motivo_cancelacion: true,
   fecha_solicitud: true,
   bloque: {
     select: {
@@ -20,7 +21,16 @@ const seleccion = {
           id: true,
           nombre: true,
           lugar: {
-            select: { id: true, nombre: true, empresa: { select: { nombre_comercial: true } } },
+            select: {
+              id: true,
+              nombre: true,
+              empresa: {
+                select: {
+                  nombre_comercial: true,
+                  usuario: { select: { email: true, telefono: true } },
+                },
+              },
+            },
           },
         },
       },
@@ -35,6 +45,7 @@ interface ReservaDb {
   estado: ReservaClienteDto['estado'];
   cantidad_personas: number;
   motivo_rechazo: string | null;
+  motivo_cancelacion: string | null;
   fecha_solicitud: Date;
   bloque: {
     fecha: Date;
@@ -43,22 +54,39 @@ interface ReservaDb {
     servicio: {
       id: number;
       nombre: string;
-      lugar: { id: number; nombre: string; empresa: { nombre_comercial: string } };
+      lugar: {
+        id: number;
+        nombre: string;
+        empresa: {
+          nombre_comercial: string;
+          usuario: { email: string; telefono: string | null };
+        };
+      };
     };
   };
 }
 
-const aCliente = ({ bloque, motivo_rechazo, ...reserva }: ReservaDb): ReservaClienteDto => {
+const aCliente = ({
+  bloque,
+  motivo_rechazo,
+  motivo_cancelacion,
+  ...reserva
+}: ReservaDb): ReservaClienteDto => {
   const { lugar, ...servicio } = bloque.servicio;
+  const motivo = reserva.estado === 'cancelada' ? motivo_cancelacion : null;
   return {
     ...reserva,
     motivo_rechazo: reserva.estado === 'rechazada' ? motivo_rechazo : null,
+    motivo_cancelacion: motivo,
     fecha: bloque.fecha.toISOString().slice(0, 10),
     hora_inicio: bloque.hora_inicio,
     hora_fin: bloque.hora_fin,
     servicio,
     lugar: { id: lugar.id, nombre: lugar.nombre },
-    empresa: lugar.empresa,
+    empresa: {
+      nombre_comercial: lugar.empresa.nombre_comercial,
+      contacto: motivo ? lugar.empresa.usuario : null,
+    },
   };
 };
 
@@ -82,7 +110,10 @@ export class ReservasService {
    * El descuento es condicional y va en la misma transacción: dos solicitudes
    * simultáneas no pueden vender más cupos que los publicados.
    */
-  async crear(clienteId: number, dto: CrearReservaDto): Promise<ReservaClienteDto> {
+  async crear(
+    clienteId: number,
+    dto: CrearReservaDto,
+  ): Promise<ReservaClienteDto> {
     return this.prisma.$transaction(async (tx) => {
       const bloque = await tx.bloqueHorario.findFirst({
         where: {
@@ -90,17 +121,15 @@ export class ReservasService {
           estado: 'disponible',
           servicio: {
             estado: 'disponible',
-            lugar: { activo: true, empresa: { verificada: true, usuario: { activo: true } } },
+            lugar: {
+              activo: true,
+              empresa: { verificada: true, usuario: { activo: true } },
+            },
           },
         },
-        select: {
-          fecha: true,
-          hora_inicio: true,
-          hora_fin: true,
-          servicio: { select: { lugar: { select: { horarios: true } } } },
-        },
+        select: { fecha: true, hora_inicio: true },
       });
-      if (!bloque || !esFuturo(bloque) || !dentroDelHorario(bloque, bloque.servicio.lugar.horarios)) {
+      if (!bloque || !esFuturo(bloque)) {
         throw new ConflictException(SIN_DISPONIBILIDAD);
       }
 
@@ -113,7 +142,9 @@ export class ReservasService {
         data: { cupos_disponibles: { decrement: dto.cantidad_personas } },
       });
       if (count === 0) {
-        throw new ConflictException('No quedan cupos suficientes en ese horario');
+        throw new ConflictException(
+          'No quedan cupos suficientes en ese horario',
+        );
       }
       await tx.bloqueHorario.updateMany({
         where: { id: dto.bloque_id, cupos_disponibles: 0 },

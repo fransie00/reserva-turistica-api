@@ -15,7 +15,9 @@ export class ReservasController {
   constructor(private readonly reservas: ReservasService) {}
 
   @Get('mias')
-  listarMias(@CurrentUser('id') clienteId: number): Promise<ReservaClienteDto[]> {
+  listarMias(
+    @CurrentUser('id') clienteId: number,
+  ): Promise<ReservaClienteDto[]> {
     return this.reservas.listarMias(clienteId);
   }
 

@@ -1,4 +1,9 @@
-import { CanActivate, ExecutionContext, ForbiddenException, Injectable } from '@nestjs/common';
+import {
+  CanActivate,
+  ExecutionContext,
+  ForbiddenException,
+  Injectable,
+} from '@nestjs/common';
 import type { Request } from 'express';
 import type { UsuarioPublicoDto } from '../../auth/dto/auth-response.dto.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
@@ -25,7 +30,9 @@ export class EmpresaAprobadaGuard implements CanActivate {
       : null;
 
     if (!empresa?.verificada) {
-      throw new ForbiddenException('Tu empresa aún no ha sido aprobada por un administrador');
+      throw new ForbiddenException(
+        'Tu empresa aún no ha sido aprobada por un administrador',
+      );
     }
     return true;
   }

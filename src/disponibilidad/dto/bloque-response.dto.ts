@@ -21,3 +21,9 @@ export interface BloqueEmpresaDto extends BloqueBaseDto {
   servicio: { id: number; nombre: string };
   lugar: { id: number; nombre: string };
 }
+
+export interface BloquesDelMesDto<T> {
+  /** `YYYY-MM` */
+  mes: string;
+  bloques: T[];
+}
