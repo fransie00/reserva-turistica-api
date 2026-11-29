@@ -45,6 +45,10 @@ services:
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
       ADMIN_RUT: ${ADMIN_RUT:-}
       ADMIN_NOMBRE: ${ADMIN_NOMBRE:-Administrador}
+      # Correo de recuperación de contraseña (define SMTP_USER y SMTP_PASS en .env)
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
+      WEB_URL: ${WEB_URL:-http://localhost:3001}
       # Datos de ejemplo (solo desarrollo): SEED_DEMO_DATA=true en tu .env
       SEED_DEMO_DATA: ${SEED_DEMO_DATA:-}
     volumes:

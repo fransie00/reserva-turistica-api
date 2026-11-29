@@ -5,4 +5,6 @@ export interface JwtPayload {
   sub: number;
   email: string;
   rol: RolNombre;
+  /** Fecha de emisión en segundos; la agrega la librería al firmar. */
+  iat?: number;
 }

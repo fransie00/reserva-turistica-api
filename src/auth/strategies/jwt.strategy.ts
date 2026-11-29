@@ -34,6 +34,13 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     if (!usuario || !usuario.activo) {
       throw new UnauthorizedException('Token inválido o usuario inactivo');
     }
+    // `iat` viene en segundos.
+    const cambio = usuario.password_cambiada_en;
+    if (cambio && (payload.iat ?? 0) < Math.floor(cambio.getTime() / 1000)) {
+      throw new UnauthorizedException(
+        'La contraseña cambió: inicia sesión otra vez',
+      );
+    }
 
     return aUsuarioPublico(usuario);
   }
