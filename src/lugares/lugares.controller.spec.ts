@@ -6,13 +6,14 @@ import { RolesGuard } from '../auth/guards/roles.guard.js';
 import { DisponibilidadPublicaController } from '../disponibilidad/disponibilidad.controller.js';
 import { LugaresController } from './lugares.controller.js';
 
-const metodo = (nombre: 'listar' | 'detalle'): object =>
+const metodo = (nombre: 'listar' | 'tipos' | 'detalle'): object =>
   Object.getOwnPropertyDescriptor(LugaresController.prototype, nombre)!
     .value as object;
 
 describe('acceso al catálogo', () => {
   it.each([
     ['listado', metodo('listar')],
+    ['tipos', metodo('tipos')],
     ['detalle', metodo('detalle')],
     ['disponibilidad', DisponibilidadPublicaController],
   ])('%s: exige sesión de cliente', (_, destino) => {

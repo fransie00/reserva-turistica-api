@@ -3,6 +3,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { normalizar } from '../common/utils/texto.util.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import type { CambiarVerificacionDto } from './dto/cambiar-verificacion.dto.js';
 import type {
@@ -46,13 +47,18 @@ export class EmpresasService {
   constructor(private readonly prisma: PrismaService) {}
 
   /** Catálogo público: solo empresas verificadas cuya cuenta sigue activa. */
-  async listarVerificadas(): Promise<EmpresaPublicaDto[]> {
+  async listarVerificadas(buscar?: string): Promise<EmpresaPublicaDto[]> {
+    const clave = normalizar(buscar ?? '');
     const empresas = await this.prisma.empresa.findMany({
       where: { verificada: true, usuario: { activo: true } },
       orderBy: { nombre_comercial: 'asc' },
-      take: LIMITE_LISTADO,
+      // Al buscar se compara sin tildes aquí, así que el límite va después.
+      take: clave ? undefined : LIMITE_LISTADO,
     });
-    return empresas.map(aPublica);
+    return empresas
+      .filter((e) => !clave || normalizar(e.nombre_comercial).includes(clave))
+      .slice(0, LIMITE_LISTADO)
+      .map(aPublica);
   }
 
   async obtenerVerificada(id: number): Promise<EmpresaPublicaDto> {

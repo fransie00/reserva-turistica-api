@@ -8,6 +8,7 @@ import {
   ParseIntPipe,
   Post,
   Put,
+  Query,
   UploadedFiles,
   UseGuards,
   UseInterceptors,
@@ -24,6 +25,7 @@ import {
   MAX_IMAGENES,
   type ArchivoSubido,
 } from './almacen-imagenes.service.js';
+import { FiltroCatalogoDto } from './dto/filtro-catalogo.dto.js';
 import {
   ActualizarLugarDto,
   GuardarLugarDto,
@@ -56,11 +58,17 @@ export class LugaresController {
 
   @Get()
   @SoloCliente()
-  listar(): Promise<LugarDetalleDto[]> {
-    return this.lugares.listarPublicos();
+  listar(@Query() filtro: FiltroCatalogoDto): Promise<LugarDetalleDto[]> {
+    return this.lugares.listarPublicos(filtro);
   }
 
   // --- Rutas estáticas antes de ':id' ---
+
+  @Get('tipos')
+  @SoloCliente()
+  tipos(): Promise<string[]> {
+    return this.lugares.listarTipos();
+  }
 
   @Get('mios')
   @SoloEmpresaAprobada()

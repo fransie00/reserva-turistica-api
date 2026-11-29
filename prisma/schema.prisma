@@ -120,6 +120,8 @@ model Servicio {
   id               Int            @id @default(autoincrement())
   lugar_id         Int
   nombre           String
+  // Categoría de la lista o texto libre ("Otro"). null = creado antes de existir el campo
+  tipo             String?
   descripcion      String
   duracion_minutos Int
   // Precio de referencia en pesos chilenos

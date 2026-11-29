@@ -53,6 +53,62 @@ describe('LugaresService', () => {
     });
   });
 
+  const conTipos = {
+    ...fila,
+    empresa: {
+      id: 2,
+      nombre_comercial: 'Andes',
+      usuario: { email: 'hola@andes.cl', telefono: null },
+    },
+    servicios: [
+      {
+        id: 1,
+        nombre: 'Vuelta al puerto',
+        tipo: 'Paseo en lancha',
+        descripcion: 'Lobos marinos',
+        bloques: [],
+      },
+      {
+        id: 2,
+        nombre: 'Quincho grande',
+        tipo: 'Arriendo de quincho',
+        descripcion: 'Con vista a la bahía',
+        bloques: [],
+      },
+    ],
+  };
+
+  it.each([
+    [{ tipo: 'Paseo en lancha' }, [1]],
+    [{ buscar: 'BAHIA' }, [2]],
+    [{ buscar: 'lancha' }, [1]],
+    // La categoría es exacta: una palabra suelta no basta.
+    [{ tipo: 'lancha' }, []],
+  ])('filtra los servicios del catálogo: %o', async (filtro, esperados) => {
+    const { lugarTuristico, service } = crear();
+    lugarTuristico.findMany
+      .mockResolvedValueOnce([conTipos])
+      .mockResolvedValueOnce(esperados.length ? [conTipos] : []);
+    const lugares = await service.listarPublicos(filtro);
+
+    expect(lugares.flatMap((l) => l.servicios.map((s) => s.id))).toEqual(
+      esperados,
+    );
+    expect(lugarTuristico.findMany.mock.calls[1][0].where.id).toEqual({
+      in: esperados.length ? [3] : [],
+    });
+  });
+
+  it('filtra el catálogo por empresa sin perder las reglas de visibilidad', async () => {
+    const { lugarTuristico, service } = crear();
+    await service.listarPublicos({ empresa: 2 });
+    expect(lugarTuristico.findMany.mock.calls[0][0].where).toEqual({
+      activo: true,
+      empresa: { verificada: true, usuario: { activo: true } },
+      empresa_id: 2,
+    });
+  });
+
   const filaPublica = {
     ...fila,
     empresa: {
