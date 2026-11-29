@@ -10,7 +10,7 @@ El sistema resuelve el agendamiento de horas o cupos turísticos bajo el siguien
 2. **Autenticación y roles:** Gestiona acceso mediante inicio de sesión y roles iniciales: `admin`, `empresa` y `cliente`.
 3. **Gestión de oferta por empresa:** Las empresas se registran, configuran su perfil y servicios, y publican bloques horarios con cupos.
 4. **Solicitud de cita por cliente:** Los clientes consultan horarios disponibles y solicitan una reserva (indicando cantidad de personas y notas opcionales).
-5. **Confirmación o rechazo por empresa:** La empresa revisa sus solicitudes pendientes y las **acepta** (descontando cupos) o **rechaza** (indicando motivo), generando avisos/notificaciones al cliente.
+5. **Confirmación o rechazo por empresa:** La empresa revisa sus solicitudes pendientes y las **acepta** (descontando cupos) o **rechaza** (indicando motivo).
 6. **Historiales y control:**
    - El **cliente** consulta el historial de sus reservas y sus estados.
    - La **empresa** visualiza los clientes que han reservado y el detalle de cada cita.
@@ -33,7 +33,6 @@ Entidades principales del MVP:
 - `servicios`: experiencias o actividades de cada empresa (`duracion_minutos`, `precio`, `activo`).
 - `bloques_horarios`: disponibilidad por fecha, rango horario, `cupos_totales`, `cupos_disponibles` y `estado` (`disponible`, `completo`, `cerrado`).
 - `reservas`: solicitudes de clientes sobre un bloque (`pendiente`, `aceptada`, `rechazada`, `cancelada`), `motivo_rechazo`, `fecha_solicitud`, `fecha_respuesta`.
-- `notificaciones`: avisos internos para clientes y empresas ante cambios o nuevas solicitudes.
 
 ## 4. Alcance a Implementar en la API
 
@@ -44,14 +43,13 @@ Entidades principales del MVP:
 - `servicios`: CRUD de servicios turísticos asociados a una empresa.
 - `bloques-horarios`: publicación y gestión de disponibilidad, fechas, horas y cupos.
 - `reservas`: creación de solicitud por `cliente`, consulta de historial del cliente, consulta de agenda/reservas de la `empresa`, y aceptación/rechazo por `empresa`.
-- `notificaciones`: consulta y marcado de lectura de avisos generados por el flujo de reservas.
 
 ### Reglas de negocio clave
 - **Landing pública:** Solo exponer empresas con `verificada = true`, servicios activos y bloques disponibles con fecha actual o futura.
 - **Identificación por RUT:** Tanto `usuarios` como `empresas` cuentan con campo `rut` único (distinguiendo el RUT personal del representante/cliente y el RUT comercial de la empresa).
-- **Estado inicial de reserva:** Toda nueva solicitud nace en `pendiente` y notifica a la empresa.
-- **Aceptar reserva:** Cambia estado a `aceptada`, registra `fecha_respuesta`, descuenta `cupos_disponibles` en el bloque (marcando `completo` si llega a `0`) y notifica al cliente.
-- **Rechazar reserva:** Cambia estado a `rechazada`, exige/registra `motivo_rechazo`, registra `fecha_respuesta` y notifica al cliente.
+- **Estado inicial de reserva:** Toda nueva solicitud nace en `pendiente`.
+- **Aceptar reserva:** Cambia estado a `aceptada`, registra `fecha_respuesta`, descuenta `cupos_disponibles` en el bloque (marcando `completo` si llega a `0`).
+- **Rechazar reserva:** Cambia estado a `rechazada`, exige/registra `motivo_rechazo` y registra `fecha_respuesta`.
 - **Autorización por rol:** Proteger endpoints según `admin`, `empresa` o `cliente`, asegurando que una empresa solo gestione sus propios servicios, bloques y reservas, y un cliente solo vea/gestione las suyas.
 
 ## 5. Puesta en Marcha
