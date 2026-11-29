@@ -25,6 +25,15 @@ export class GuardarServicioDto {
   @MaxLength(150, { message: 'El nombre no puede superar 150 caracteres' })
   nombre: string;
 
+  /** Categoría de la lista del formulario o una escrita por la empresa. */
+  @Transform(trim)
+  @IsString({ message: 'El tipo de servicio es obligatorio' })
+  @IsNotEmpty({ message: 'El tipo de servicio es obligatorio' })
+  @MaxLength(80, {
+    message: 'El tipo de servicio no puede superar 80 caracteres',
+  })
+  tipo: string;
+
   @Transform(trim)
   @IsString({ message: 'La descripción es obligatoria' })
   @IsNotEmpty({ message: 'La descripción es obligatoria' })

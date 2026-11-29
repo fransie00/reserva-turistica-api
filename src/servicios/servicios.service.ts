@@ -11,6 +11,7 @@ import type { ServicioDto } from './dto/servicio-response.dto.js';
 const seleccion = {
   id: true,
   nombre: true,
+  tipo: true,
   descripcion: true,
   duracion_minutos: true,
   precio: true,
@@ -26,6 +27,7 @@ const deUsuario = (usuarioId: number) => ({
 const datosDe = (dto: GuardarServicioDto) => ({
   lugar_id: dto.lugar_id,
   nombre: dto.nombre,
+  tipo: dto.tipo,
   descripcion: dto.descripcion,
   duracion_minutos: dto.duracion_minutos,
   precio: dto.precio,

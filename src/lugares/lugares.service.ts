@@ -4,6 +4,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { diaSemana } from '../common/utils/fecha.util.js';
+import { normalizar } from '../common/utils/texto.util.js';
 import { porComenzar } from '../disponibilidad/reglas.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import {
@@ -11,6 +12,7 @@ import {
   MAX_IMAGENES,
   type ArchivoSubido,
 } from './almacen-imagenes.service.js';
+import type { FiltroCatalogoDto } from './dto/filtro-catalogo.dto.js';
 import type {
   ActualizarLugarDto,
   GuardarLugarDto,
@@ -45,6 +47,7 @@ const incluirPublico = () => ({
     select: {
       id: true,
       nombre: true,
+      tipo: true,
       descripcion: true,
       duracion_minutos: true,
       precio: true,
@@ -107,6 +110,7 @@ interface LugarPublicoDb extends LugarDb {
   servicios: {
     id: number;
     nombre: string;
+    tipo: string | null;
     descripcion: string;
     duracion_minutos: number;
     precio: number;
@@ -134,6 +138,22 @@ const aPublico = ({
   })),
 });
 
+/** ¿El servicio cumple la categoría y la palabra clave pedidas? */
+const coincidencia = ({ tipo, buscar }: FiltroCatalogoDto) => {
+  const categoria = normalizar(tipo ?? '');
+  const clave = normalizar(buscar ?? '');
+  return (s: {
+    nombre: string;
+    tipo: string | null;
+    descripcion: string;
+  }): boolean =>
+    (!categoria || normalizar(s.tipo ?? '') === categoria) &&
+    (!clave ||
+      [s.nombre, s.tipo ?? '', s.descripcion].some((t) =>
+        normalizar(t).includes(clave),
+      ));
+};
+
 /** Datos de la tabla principal, copiados campo a campo. */
 const datosDe = (dto: GuardarLugarDto) => ({
   nombre: dto.nombre,
@@ -150,14 +170,62 @@ export class LugaresService {
     private readonly almacen: AlmacenImagenes,
   ) {}
 
-  async listarPublicos(): Promise<LugarDetalleDto[]> {
+  /**
+   * Catálogo. Con `tipo` o `buscar` solo salen los servicios que coinciden
+   * y los lugares que tienen al menos uno.
+   */
+  async listarPublicos(
+    filtro: FiltroCatalogoDto = {},
+  ): Promise<LugarDetalleDto[]> {
+    const where = filtro.empresa
+      ? { ...visible, empresa_id: filtro.empresa }
+      : visible;
+    const porServicio = Boolean(
+      normalizar(filtro.tipo ?? '') || normalizar(filtro.buscar ?? ''),
+    );
+    const coincide = coincidencia(filtro);
+
+    // La comparación sin tildes se hace aquí: primero se eligen los lugares
+    // con lo mínimo, para que el límite se aplique sobre las coincidencias.
+    let ids: number[] | undefined;
+    if (porServicio) {
+      const candidatos = await this.prisma.lugarTuristico.findMany({
+        where,
+        select: {
+          id: true,
+          servicios: {
+            where: { estado: 'disponible' },
+            select: { nombre: true, tipo: true, descripcion: true },
+          },
+        },
+        orderBy: { creado_en: 'desc' },
+      });
+      ids = candidatos
+        .filter((l) => l.servicios.some(coincide))
+        .slice(0, LIMITE_LISTADO)
+        .map((l) => l.id);
+    }
+
     const lugares = await this.prisma.lugarTuristico.findMany({
-      where: visible,
+      where: ids ? { ...where, id: { in: ids } } : where,
       include: incluirPublico(),
       orderBy: { creado_en: 'desc' },
       take: LIMITE_LISTADO,
     });
-    return lugares.map(aPublico);
+    return lugares.map((l) =>
+      aPublico({ ...l, servicios: l.servicios.filter(coincide) }),
+    );
+  }
+
+  /** Tipos de los servicios que hoy se ven en el catálogo, sin repetir. */
+  async listarTipos(): Promise<string[]> {
+    const servicios = await this.prisma.servicio.findMany({
+      where: { estado: 'disponible', tipo: { not: null }, lugar: visible },
+      select: { tipo: true },
+      distinct: ['tipo'],
+      orderBy: { tipo: 'asc' },
+    });
+    return servicios.flatMap((s) => (s.tipo ? [s.tipo] : []));
   }
 
   async obtenerPublico(id: number): Promise<LugarDetalleDto> {

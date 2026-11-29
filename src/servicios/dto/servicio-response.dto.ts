@@ -3,6 +3,7 @@ import type { EstadoServicio } from '../../generated/prisma/enums.js';
 interface ServicioBaseDto {
   id: number;
   nombre: string;
+  tipo: string | null;
   descripcion: string;
   duracion_minutos: number;
   precio: number;

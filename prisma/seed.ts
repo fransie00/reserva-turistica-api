@@ -195,6 +195,7 @@ async function sembrarReservasDemo(): Promise<void> {
       data: {
         lugar_id: lugar.id,
         nombre: 'Ascenso guiado al volcán',
+        tipo: 'Aventura',
         descripcion: 'Ascenso de día completo con guía y equipo.',
         duracion_minutos: 480,
         precio: 95000,

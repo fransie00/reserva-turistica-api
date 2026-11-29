@@ -9,6 +9,7 @@ import { ServiciosService } from './servicios.service.js';
 const dto = {
   lugar_id: 3,
   nombre: 'Lancha',
+  tipo: 'Paseo en lancha',
   descripcion: 'Paseo',
   duracion_minutos: 60,
   precio: 15000,
@@ -76,6 +77,18 @@ describe('ServiciosService', () => {
       NotFoundException,
     );
     expect(servicio.update).not.toHaveBeenCalled();
+  });
+
+  it('exige un tipo de servicio, admite uno personalizado y lo recorta', async () => {
+    for (const tipo of [undefined, '', '   ', 'a'.repeat(81)]) {
+      expect(await camposInvalidos({ tipo })).toEqual(['tipo']);
+    }
+    expect(await camposInvalidos({ tipo: 'Cabalgata en la playa' })).toEqual(
+      [],
+    );
+    expect(
+      plainToInstance(GuardarServicioDto, { ...dto, tipo: '  Buceo ' }).tipo,
+    ).toBe('Buceo');
   });
 
   it('valida lugar, campos obligatorios, duración y precio', async () => {

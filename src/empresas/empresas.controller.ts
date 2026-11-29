@@ -6,6 +6,7 @@ import {
   ParseIntPipe,
   Patch,
   Put,
+  Query,
   UseGuards,
 } from '@nestjs/common';
 import { CurrentUser } from '../auth/decorators/current-user.decorator.js';
@@ -18,6 +19,7 @@ import type {
   EmpresaPrivadaDto,
   EmpresaPublicaDto,
 } from './dto/empresa-response.dto.js';
+import { FiltroEmpresasDto } from './dto/filtro-empresas.dto.js';
 import { GuardarEmpresaDto } from './dto/guardar-empresa.dto.js';
 import { EmpresasService } from './empresas.service.js';
 
@@ -27,8 +29,8 @@ export class EmpresasController {
 
   /** Catálogo público de empresas verificadas. */
   @Get()
-  listar(): Promise<EmpresaPublicaDto[]> {
-    return this.empresas.listarVerificadas();
+  listar(@Query() filtro: FiltroEmpresasDto): Promise<EmpresaPublicaDto[]> {
+    return this.empresas.listarVerificadas(filtro.buscar);
   }
 
   // --- Rutas estáticas antes de ':id' para que no se interpreten como un id ---
