@@ -71,6 +71,7 @@ interface LugarDb {
   direccion: string;
   ciudad: string;
   capacidad: number;
+  telefono: string | null;
   imagenes: { id: number; archivo: string }[];
 }
 
@@ -81,6 +82,7 @@ const aDto = (l: LugarDb): LugarDto => ({
   direccion: l.direccion,
   ciudad: l.ciudad,
   capacidad: l.capacidad,
+  telefono: l.telefono,
   imagenes: l.imagenes.map((i) => ({ id: i.id, url: `/uploads/${i.archivo}` })),
 });
 
@@ -129,7 +131,7 @@ const aPublico = ({
     nombre_comercial: empresa.nombre_comercial,
     contacto: {
       email: empresa.usuario.email,
-      telefono: empresa.usuario.telefono,
+      telefono: lugar.telefono ?? empresa.usuario.telefono,
     },
   },
   servicios: servicios.map(({ bloques, ...servicio }) => ({
@@ -161,6 +163,7 @@ const datosDe = (dto: GuardarLugarDto) => ({
   direccion: dto.direccion,
   ciudad: dto.ciudad,
   capacidad: dto.capacidad,
+  telefono: dto.telefono,
 });
 
 @Injectable()

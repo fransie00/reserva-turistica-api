@@ -4,11 +4,13 @@ import {
   Get,
   HttpCode,
   HttpStatus,
+  Patch,
   Post,
   UseGuards,
 } from '@nestjs/common';
 import { AuthService } from './auth.service.js';
 import { CurrentUser } from './decorators/current-user.decorator.js';
+import { ActualizarPerfilDto } from './dto/actualizar-perfil.dto.js';
 import type {
   AuthResponseDto,
   UsuarioPublicoDto,
@@ -36,5 +38,14 @@ export class AuthController {
   @Get('profile')
   profile(@CurrentUser('id') usuarioId: number): Promise<UsuarioPublicoDto> {
     return this.auth.getProfile(usuarioId);
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Patch('profile')
+  actualizarPerfil(
+    @CurrentUser('id') usuarioId: number,
+    @Body() dto: ActualizarPerfilDto,
+  ): Promise<UsuarioPublicoDto> {
+    return this.auth.actualizarPerfil(usuarioId, dto);
   }
 }

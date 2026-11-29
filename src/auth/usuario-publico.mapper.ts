@@ -6,6 +6,7 @@ interface UsuarioConRol {
   rut: string;
   nombre_completo: string;
   email: string;
+  telefono: string | null;
   activo: boolean;
   rol: { nombre: RolNombre };
 }
@@ -17,6 +18,7 @@ export function aUsuarioPublico(usuario: UsuarioConRol): UsuarioPublicoDto {
     rut: usuario.rut,
     nombre_completo: usuario.nombre_completo,
     email: usuario.email,
+    telefono: usuario.telefono,
     rol: usuario.rol.nombre,
     activo: usuario.activo,
   };

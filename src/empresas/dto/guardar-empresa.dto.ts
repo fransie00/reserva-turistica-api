@@ -1,6 +1,7 @@
 import { Transform } from 'class-transformer';
 import { IsNotEmpty, IsOptional, IsString, MaxLength } from 'class-validator';
 import { normalizarRut } from '../../common/utils/rut.util.js';
+import { Telefono } from '../../common/validators/telefono.validator.js';
 import { IsRut } from '../../common/validators/is-rut.validator.js';
 
 const trim = ({ value }: { value: unknown }): unknown =>
@@ -42,4 +43,9 @@ export class GuardarEmpresaDto {
   @IsNotEmpty()
   @MaxLength(80)
   ciudad: string;
+
+  /** Teléfono de contacto: es el de la cuenta de la empresa. Si no llega, no cambia. */
+  @IsOptional()
+  @Telefono()
+  telefono?: string | null;
 }

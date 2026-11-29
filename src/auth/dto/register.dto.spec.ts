@@ -56,6 +56,16 @@ describe('RegisterDto', () => {
     expect(props).toEqual(expect.arrayContaining(['password', 'rut']));
   });
 
+  it('normaliza el teléfono, admite vacío y rechaza otros formatos', async () => {
+    const con = (telefono: unknown) => ({ ...base, telefono });
+    expect(plainToInstance(RegisterDto, con('352200000')).telefono).toBe(
+      '+56 35 220 0000',
+    );
+    expect(await errores(con(''))).toEqual([]);
+    expect(await errores(con('12345'))).toContain('telefono');
+    expect(await errores(con(912345678))).toContain('telefono');
+  });
+
   it('rechaza propiedades no declaradas', async () => {
     expect(await errores({ ...base, activo: false })).toContain('activo');
   });

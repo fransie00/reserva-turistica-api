@@ -6,6 +6,7 @@ export interface UsuarioPublicoDto {
   rut: string;
   nombre_completo: string;
   email: string;
+  telefono: string | null;
   rol: RolNombre;
   activo: boolean;
 }

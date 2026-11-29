@@ -7,6 +7,8 @@ export interface LugarDto {
   direccion: string;
   ciudad: string;
   capacidad: number;
+  /** El propio del lugar; el de contacto está en `empresa.contacto`. */
+  telefono: string | null;
   imagenes: { id: number; url: string }[];
 }
 

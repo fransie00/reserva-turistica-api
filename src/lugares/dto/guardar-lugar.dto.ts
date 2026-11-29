@@ -9,6 +9,7 @@ import {
   MaxLength,
   Min,
 } from 'class-validator';
+import { Telefono } from '../../common/validators/telefono.validator.js';
 
 const trim = ({ value }: { value: unknown }): unknown =>
   typeof value === 'string' ? value.trim() : value;
@@ -54,6 +55,11 @@ export class GuardarLugarDto {
   @Min(1, { message: 'La capacidad debe ser al menos 1' })
   @Max(10000, { message: 'La capacidad no puede superar 10000' })
   capacidad: number;
+
+  /** Opcional: sin él se muestra el de la empresa. Vacío lo borra. */
+  @IsOptional()
+  @Telefono()
+  telefono?: string | null;
 }
 
 export class ActualizarLugarDto extends GuardarLugarDto {

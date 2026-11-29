@@ -91,6 +91,8 @@ model LugarTuristico {
   direccion      String
   ciudad         String
   capacidad      Int
+  // Teléfono propio del lugar. null = se muestra el de la empresa
+  telefono       String?
   // false = dado de baja: se conserva el registro para el historial de reservas
   activo         Boolean  @default(true)
   creado_en      DateTime @default(now())
