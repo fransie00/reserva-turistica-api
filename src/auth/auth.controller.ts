@@ -16,12 +16,41 @@ import type {
   UsuarioPublicoDto,
 } from './dto/auth-response.dto.js';
 import { LoginDto } from './dto/login.dto.js';
+import {
+  OlvidePasswordDto,
+  RestablecerPasswordDto,
+} from './dto/recuperar-password.dto.js';
 import { RegisterDto } from './dto/register.dto.js';
 import { JwtAuthGuard } from './guards/jwt-auth.guard.js';
+import { RecuperacionService } from './recuperacion.service.js';
 
 @Controller('auth')
 export class AuthController {
-  constructor(private readonly auth: AuthService) {}
+  constructor(
+    private readonly auth: AuthService,
+    private readonly recuperacion: RecuperacionService,
+  ) {}
+
+  @Post('olvide-password')
+  @HttpCode(HttpStatus.OK)
+  async olvidePassword(
+    @Body() dto: OlvidePasswordDto,
+  ): Promise<{ message: string }> {
+    await this.recuperacion.solicitar(dto.email);
+    return {
+      message:
+        'Si el correo está registrado, te enviamos un enlace para cambiar la contraseña.',
+    };
+  }
+
+  @Post('restablecer-password')
+  @HttpCode(HttpStatus.OK)
+  async restablecerPassword(
+    @Body() dto: RestablecerPasswordDto,
+  ): Promise<{ message: string }> {
+    await this.recuperacion.restablecer(dto.token, dto.password);
+    return { message: 'Contraseña actualizada' };
+  }
 
   @Post('register')
   register(@Body() dto: RegisterDto): Promise<AuthResponseDto> {

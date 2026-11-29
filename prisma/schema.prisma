@@ -53,10 +53,13 @@ model Usuario {
   telefono        String?
   activo          Boolean  @default(true)
   creado_en       DateTime @default(now())
+  /// Las sesiones emitidas antes de esta fecha dejan de valer.
+  password_cambiada_en DateTime?
 
-  rol      Rol       @relation(fields: [rol_id], references: [id])
-  empresa  Empresa?
-  reservas Reserva[]
+  rol                 Rol                 @relation(fields: [rol_id], references: [id])
+  empresa             Empresa?
+  reservas            Reserva[]
+  tokens_recuperacion TokenRecuperacion[]
 
   @@index([rol_id])
   @@map("usuarios")
@@ -237,4 +240,19 @@ model Acompanante {
 
   @@index([reserva_id])
   @@map("acompanantes")
+}
+
+/// Enlace de un solo uso para recuperar la contraseña. Solo se guarda el hash.
+model TokenRecuperacion {
+  id         Int       @id @default(autoincrement())
+  usuario_id Int
+  token_hash String    @unique
+  expira_en  DateTime
+  usado_en   DateTime?
+  creado_en  DateTime  @default(now())
+
+  usuario Usuario @relation(fields: [usuario_id], references: [id], onDelete: Cascade)
+
+  @@index([usuario_id])
+  @@map("tokens_recuperacion")
 }
