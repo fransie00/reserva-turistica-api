@@ -32,6 +32,7 @@ const seleccion = {
             select: {
               id: true,
               nombre: true,
+              telefono: true,
               empresa: {
                 select: {
                   nombre_comercial: true,
@@ -66,6 +67,7 @@ interface ReservaDb {
       lugar: {
         id: number;
         nombre: string;
+        telefono: string | null;
         empresa: {
           nombre_comercial: string;
           usuario: { email: string; telefono: string | null };
@@ -94,7 +96,12 @@ const aCliente = ({
     lugar: { id: lugar.id, nombre: lugar.nombre },
     empresa: {
       nombre_comercial: lugar.empresa.nombre_comercial,
-      contacto: motivo ? lugar.empresa.usuario : null,
+      contacto: motivo
+        ? {
+            email: lugar.empresa.usuario.email,
+            telefono: lugar.telefono ?? lugar.empresa.usuario.telefono,
+          }
+        : null,
     },
   };
 };

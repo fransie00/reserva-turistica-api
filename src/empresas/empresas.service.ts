@@ -94,12 +94,23 @@ export class EmpresasService {
         'No puedes cambiar el RUT de una empresa ya aprobada',
       );
     }
-    try {
-      const empresa = await this.prisma.empresa.upsert({
+    const { telefono, ...datos } = dto;
+    const guardar = () =>
+      this.prisma.empresa.upsert({
         where: { usuario_id: usuarioId },
-        create: { usuario_id: usuarioId, ...dto },
-        update: dto,
+        create: { usuario_id: usuarioId, ...datos },
+        update: datos,
       });
+    try {
+      if (telefono === undefined) return aPrivada(await guardar());
+      // El teléfono vive en la cuenta: se guarda junto con la empresa o nada.
+      const [empresa] = await this.prisma.$transaction([
+        guardar(),
+        this.prisma.usuario.update({
+          where: { id: usuarioId },
+          data: { telefono },
+        }),
+      ]);
       return aPrivada(empresa);
     } catch (error) {
       if (this.esViolacionUnica(error)) {

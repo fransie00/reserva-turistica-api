@@ -9,6 +9,7 @@ import {
 import { JwtService } from '@nestjs/jwt';
 import bcrypt from 'bcrypt';
 import { PrismaService } from '../prisma/prisma.service.js';
+import type { ActualizarPerfilDto } from './dto/actualizar-perfil.dto.js';
 import type {
   AuthResponseDto,
   UsuarioPublicoDto,
@@ -92,6 +93,18 @@ export class AuthService {
       include: { rol: true },
     });
     if (!usuario) throw new NotFoundException('Usuario no encontrado');
+    return aUsuarioPublico(usuario);
+  }
+
+  async actualizarPerfil(
+    usuarioId: number,
+    dto: ActualizarPerfilDto,
+  ): Promise<UsuarioPublicoDto> {
+    const usuario = await this.prisma.usuario.update({
+      where: { id: usuarioId },
+      data: { telefono: dto.telefono },
+      include: { rol: true },
+    });
     return aUsuarioPublico(usuario);
   }
 

@@ -9,6 +9,7 @@ import {
   MinLength,
 } from 'class-validator';
 import { IsRut } from '../../common/validators/is-rut.validator.js';
+import { Telefono } from '../../common/validators/telefono.validator.js';
 import { normalizarRut } from '../../common/utils/rut.util.js';
 
 /** Roles permitidos en el registro público. `admin` nunca se puede autoasignar. */
@@ -41,10 +42,8 @@ export class RegisterDto {
   password: string;
 
   @IsOptional()
-  @Transform(trim)
-  @IsString()
-  @MaxLength(20)
-  telefono?: string;
+  @Telefono()
+  telefono?: string | null;
 
   @IsIn(ROLES_REGISTRO, {
     message: `El rol debe ser uno de: ${ROLES_REGISTRO.join(', ')}`,

@@ -184,6 +184,23 @@ describe('LugaresService', () => {
     expect(lugar.servicios[0]).not.toHaveProperty('bloques');
   });
 
+  it('el contacto usa el teléfono del lugar y, si no tiene, el de la empresa', async () => {
+    const { lugarTuristico, service } = crear();
+    const empresa = {
+      ...filaPublica.empresa,
+      usuario: { email: 'hola@andes.cl', telefono: '+56 9 1234 5678' },
+    };
+    lugarTuristico.findMany.mockResolvedValue([
+      { ...filaPublica, empresa, telefono: '+56 35 220 0000' },
+      { ...filaPublica, empresa, telefono: null },
+    ]);
+    const lugares = await service.listarPublicos();
+    expect(lugares.map((l) => l.empresa.contacto.telefono)).toEqual([
+      '+56 35 220 0000',
+      '+56 9 1234 5678',
+    ]);
+  });
+
   it('crear asocia el lugar a la empresa del usuario', async () => {
     const { lugarTuristico, service } = crear();
     lugarTuristico.create.mockResolvedValue(fila);
