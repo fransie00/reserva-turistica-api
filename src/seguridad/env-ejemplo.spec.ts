@@ -14,6 +14,7 @@ const SECRETOS = [
   'SMTP_PASS',
   'POSTGRES_PASSWORD',
   'DEMO_PASSWORD',
+  'CLOUDINARY_URL',
 ];
 
 describe('.env.example', () => {

@@ -3,6 +3,7 @@ import { mkdir, unlink, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { BadRequestException, Injectable, Logger } from '@nestjs/common';
 import sharp from 'sharp';
+import { borrarDeLaNube, subirALaNube, usaNube } from './nube-imagenes.js';
 
 export const MAX_IMAGENES = 5;
 export const MAX_BYTES_IMAGEN = 5 * 1024 * 1024;
@@ -81,12 +82,19 @@ export class AlmacenImagenes {
     }
     const nombres = listos.map((a) => a.nombre);
     try {
-      await mkdir(directorioSubidas(), { recursive: true });
-      await Promise.all(
+      if (!usaNube()) {
+        await mkdir(directorioSubidas(), { recursive: true });
+      }
+      // Espera a todas antes de fallar: si no, una subida en curso quedaría sin borrar.
+      const resultados = await Promise.allSettled(
         listos.map((a) =>
-          writeFile(join(directorioSubidas(), a.nombre), a.buffer),
+          usaNube()
+            ? subirALaNube(a.nombre, a.buffer)
+            : writeFile(join(directorioSubidas(), a.nombre), a.buffer),
         ),
       );
+      const fallo = resultados.find((r) => r.status === 'rejected');
+      if (fallo) throw fallo.reason;
     } catch (error) {
       await this.borrar(nombres);
       throw error;
@@ -98,9 +106,14 @@ export class AlmacenImagenes {
   async borrar(nombres: string[]): Promise<void> {
     await Promise.all(
       nombres.map((nombre) =>
-        unlink(join(directorioSubidas(), nombre)).catch((error: unknown) =>
+        (usaNube()
+          ? borrarDeLaNube(nombre)
+          : unlink(join(directorioSubidas(), nombre))
+        ).catch((error: unknown) =>
           this.logger.warn(
-            `No se pudo borrar la imagen ${nombre}: ${String(error)}`,
+            `No se pudo borrar la imagen ${nombre}: ${
+              (error as { message?: string }).message ?? String(error)
+            }`,
           ),
         ),
       ),
