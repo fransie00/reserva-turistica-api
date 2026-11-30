@@ -9,6 +9,7 @@ import { EmpresasModule } from './empresas/empresas.module.js';
 import { LugaresModule } from './lugares/lugares.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
 import { ReservasModule } from './reservas/reservas.module.js';
+import { RegistroEventosModule } from './seguridad/registro-eventos.module.js';
 import { ServiciosModule } from './servicios/servicios.module.js';
 
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
@@ -17,6 +18,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
   imports: [
     ConfigModule.forRoot({ isGlobal: true }),
     PrismaModule,
+    RegistroEventosModule,
     AuthModule,
     EmpresasModule,
     LugaresModule,

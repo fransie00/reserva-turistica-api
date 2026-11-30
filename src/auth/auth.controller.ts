@@ -25,6 +25,7 @@ import { RegisterDto } from './dto/register.dto.js';
 import { JwtAuthGuard } from './guards/jwt-auth.guard.js';
 import { LIMITE_LOGIN, SOLO_POR_ORIGEN } from './limite-intentos.js';
 import { RecuperacionService } from './recuperacion.service.js';
+import { Evento } from '../seguridad/evento.decorator.js';
 
 @Controller('auth')
 export class AuthController {
@@ -34,6 +35,7 @@ export class AuthController {
   ) {}
 
   @Post('olvide-password')
+  @Evento('recuperacion_solicitada')
   @UseGuards(ThrottlerGuard)
   @SkipThrottle(SOLO_POR_ORIGEN)
   @HttpCode(HttpStatus.OK)
@@ -48,6 +50,7 @@ export class AuthController {
   }
 
   @Post('restablecer-password')
+  @Evento('password_restablecida')
   @UseGuards(ThrottlerGuard)
   @SkipThrottle(SOLO_POR_ORIGEN)
   @HttpCode(HttpStatus.OK)
@@ -59,6 +62,7 @@ export class AuthController {
   }
 
   @Post('register')
+  @Evento('cuenta_creada')
   @UseGuards(ThrottlerGuard)
   @SkipThrottle(SOLO_POR_ORIGEN)
   register(@Body() dto: RegisterDto): Promise<AuthResponseDto> {
@@ -66,6 +70,7 @@ export class AuthController {
   }
 
   @Post('login')
+  @Evento('login_exitoso')
   @UseGuards(ThrottlerGuard)
   @Throttle(LIMITE_LOGIN)
   @HttpCode(HttpStatus.OK)
@@ -75,6 +80,7 @@ export class AuthController {
 
   @UseGuards(JwtAuthGuard)
   @Post('logout')
+  @Evento('sesion_cerrada')
   @HttpCode(HttpStatus.NO_CONTENT)
   logout(@CurrentUser('id') usuarioId: number): Promise<void> {
     return this.auth.cerrarSesion(usuarioId);
@@ -88,6 +94,7 @@ export class AuthController {
 
   @UseGuards(JwtAuthGuard)
   @Patch('profile')
+  @Evento('perfil_actualizado')
   actualizarPerfil(
     @CurrentUser('id') usuarioId: number,
     @Body() dto: ActualizarPerfilDto,
