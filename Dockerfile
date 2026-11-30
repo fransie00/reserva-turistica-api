@@ -3,10 +3,10 @@ FROM node:22-alpine AS builder
 
 WORKDIR /app
 
-RUN corepack enable && corepack prepare pnpm@latest --activate
-
 # Manifiestos, lockfile y permisos de build scripts de pnpm (bcrypt, prisma, esbuild)
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+# Instala la versión de pnpm fijada en package.json y verifica su huella (OWASP A03)
+RUN corepack enable && corepack install
 RUN pnpm install --frozen-lockfile
 
 COPY . .
