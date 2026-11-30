@@ -80,7 +80,7 @@ export class EmpresasService {
 
   /**
    * Crea el perfil o lo actualiza. Nunca modifica `verificada`: eso solo lo hace un admin.
-   * Una vez aprobada la empresa, su RUT queda fijo: es lo que el admin revisó.
+   * Una vez aprobada la empresa, su RUT y su nombre quedan fijos: es lo que el admin revisó.
    */
   async guardarMiEmpresa(
     usuarioId: number,
@@ -92,6 +92,14 @@ export class EmpresasService {
     if (actual?.verificada && actual.rut !== dto.rut) {
       throw new ConflictException(
         'No puedes cambiar el RUT de una empresa ya aprobada',
+      );
+    }
+    if (
+      actual?.verificada &&
+      actual.nombre_comercial !== dto.nombre_comercial
+    ) {
+      throw new ConflictException(
+        'No puedes cambiar el nombre de una empresa ya aprobada',
       );
     }
     const { telefono, ...datos } = dto;

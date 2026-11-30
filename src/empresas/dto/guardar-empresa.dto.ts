@@ -7,6 +7,10 @@ import { IsRut } from '../../common/validators/is-rut.validator.js';
 const trim = ({ value }: { value: unknown }): unknown =>
   typeof value === 'string' ? value.trim() : value;
 
+/** Para campos opcionales: vacío significa borrarlo (null); si no llega, no cambia. */
+const trimOpcional = ({ value }: { value: unknown }): unknown =>
+  typeof value === 'string' ? value.trim() || null : value;
+
 /** Crea o actualiza el perfil de la empresa del usuario autenticado. */
 export class GuardarEmpresaDto {
   /** RUT comercial (distinto del RUT personal del representante). */
@@ -21,10 +25,10 @@ export class GuardarEmpresaDto {
   nombre_comercial: string;
 
   @IsOptional()
-  @Transform(trim)
+  @Transform(trimOpcional)
   @IsString()
   @MaxLength(1000)
-  descripcion?: string;
+  descripcion?: string | null;
 
   @Transform(trim)
   @IsString()
@@ -33,10 +37,10 @@ export class GuardarEmpresaDto {
   categoria: string;
 
   @IsOptional()
-  @Transform(trim)
+  @Transform(trimOpcional)
   @IsString()
   @MaxLength(200)
-  direccion?: string;
+  direccion?: string | null;
 
   @Transform(trim)
   @IsString()
