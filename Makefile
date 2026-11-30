@@ -36,7 +36,7 @@ sh: ## Abre una terminal dentro de la API
 	$(COMPOSE) exec api sh
 
 psql: ## Abre la consola de PostgreSQL
-	$(COMPOSE) exec db psql -U admin -d mi_base_datos
+	$(COMPOSE) exec db sh -c 'psql -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"'
 
 reset: ## Baja todo y BORRA la base de datos y las imágenes (pide confirmación)
 	@printf "Se borrarán la base de datos y las imágenes. Escribe si para continuar: "; \

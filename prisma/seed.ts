@@ -34,8 +34,13 @@ async function main(): Promise<void> {
   console.log(`Roles verificados: ${roles.map((r) => r.nombre).join(', ')}`);
   await sembrarAdmin();
   if (process.env.SEED_DEMO_DATA === 'true') {
-    await sembrarDemo();
-    await sembrarReservasDemo();
+    const clave = process.env.DEMO_PASSWORD ?? '';
+    if (clave.length < 8) {
+      console.log('Demo: define DEMO_PASSWORD (mínimo 8 caracteres), se omite.');
+      return;
+    }
+    await sembrarDemo(clave);
+    await sembrarReservasDemo(clave);
   }
 }
 
@@ -118,12 +123,12 @@ const empresasDemo = [
 
 /**
  * Datos de ejemplo para ver el catálogo con contenido. Solo corre con SEED_DEMO_DATA=true.
- * Crea cuentas `empresa` de demostración (contraseña: DEMO_PASSWORD o "demo12345") con su empresa ya verificada.
+ * Crea cuentas `empresa` de demostración (contraseña: DEMO_PASSWORD) con su empresa ya verificada.
  * Es idempotente: no pisa lo que ya existe.
  */
-async function sembrarDemo(): Promise<void> {
+async function sembrarDemo(clave: string): Promise<void> {
   const rol = await prisma.rol.findUniqueOrThrow({ where: { nombre: RolNombre.empresa } });
-  const password_hash = await bcrypt.hash(process.env.DEMO_PASSWORD ?? 'demo12345', 10);
+  const password_hash = await bcrypt.hash(clave, 10);
 
   for (const d of empresasDemo) {
     const usuario = await prisma.usuario.upsert({
@@ -159,7 +164,7 @@ async function sembrarDemo(): Promise<void> {
  * Cliente de demostración con una reserva en cada estado, para probar "Mis Reservas"
  * mientras no exista el flujo de solicitud. Solo se crean si ese cliente no tiene ninguna.
  */
-async function sembrarReservasDemo(): Promise<void> {
+async function sembrarReservasDemo(clave: string): Promise<void> {
   const rol = await prisma.rol.findUniqueOrThrow({ where: { nombre: RolNombre.cliente } });
   const cliente = await prisma.usuario.upsert({
     where: { email: 'demo.cliente@reserva.cl' },
@@ -169,7 +174,7 @@ async function sembrarReservasDemo(): Promise<void> {
       rut: conDv('10000004'),
       nombre_completo: 'Camila Pérez',
       email: 'demo.cliente@reserva.cl',
-      password_hash: await bcrypt.hash(process.env.DEMO_PASSWORD ?? 'demo12345', 10),
+      password_hash: await bcrypt.hash(clave, 10),
     },
   });
   if (await prisma.reserva.count({ where: { cliente_id: cliente.id } })) return;
