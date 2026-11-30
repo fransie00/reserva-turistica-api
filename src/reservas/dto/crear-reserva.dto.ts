@@ -1,5 +1,6 @@
 import { Transform, Type } from 'class-transformer';
 import {
+  ArrayMaxSize,
   IsArray,
   IsInt,
   IsOptional,
@@ -9,6 +10,7 @@ import {
   Min,
   ValidateNested,
 } from 'class-validator';
+import { MAX_CUPOS_POR_CLIENTE, MENSAJE_MAXIMO } from '../limite-cupos.js';
 import { AcompananteDto } from './acompanante.dto.js';
 
 export class CrearReservaDto {
@@ -19,12 +21,13 @@ export class CrearReservaDto {
 
   @IsInt({ message: 'La cantidad de personas debe ser un número entero' })
   @Min(1, { message: 'Indica al menos 1 persona' })
-  @Max(10000, { message: 'La cantidad de personas es demasiado alta' })
+  @Max(MAX_CUPOS_POR_CLIENTE, { message: MENSAJE_MAXIMO })
   cantidad_personas: number;
 
   /** Uno por cada persona además del cliente. El servicio exige la cantidad exacta. */
   @IsOptional()
   @IsArray({ message: 'La lista de acompañantes no es válida' })
+  @ArrayMaxSize(MAX_CUPOS_POR_CLIENTE - 1, { message: MENSAJE_MAXIMO })
   @ValidateNested({ each: true })
   @Type(() => AcompananteDto)
   acompanantes?: AcompananteDto[];
