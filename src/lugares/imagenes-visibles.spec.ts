@@ -68,3 +68,65 @@ describe('imágenes de los lugares', () => {
     expect(findFirst).not.toHaveBeenCalled();
   });
 });
+
+describe('imágenes guardadas en Cloudinary', () => {
+  let app: NestExpressApplication;
+  const findFirst = vi.fn();
+  const descarga = vi.fn();
+
+  beforeAll(async () => {
+    const modulo = await Test.createTestingModule({}).compile();
+    app = modulo.createNestApplication<NestExpressApplication>();
+    servirImagenes(
+      app,
+      { imagenLugar: { findFirst } } as unknown as PrismaService,
+      join(tmpdir(), 'sin-imagenes'),
+    );
+    await app.init();
+  });
+
+  afterAll(async () => {
+    await app.close();
+  });
+
+  beforeEach(() => {
+    process.env.CLOUDINARY_URL = 'cloudinary://clave:secreto@nube';
+    findFirst.mockReset().mockResolvedValue({ id: 1 });
+    descarga.mockReset().mockResolvedValue(new Response('contenido'));
+    vi.stubGlobal('fetch', descarga);
+  });
+
+  afterEach(() => {
+    delete process.env.CLOUDINARY_URL;
+    vi.unstubAllGlobals();
+  });
+
+  const pedir = () => request(app.getHttpServer()).get(`/uploads/${ARCHIVO}`);
+
+  it('la trae con una URL firmada y la entrega desde la API', async () => {
+    const r = await pedir().expect(200);
+    expect(r.headers['content-type']).toBe('image/png');
+    expect(r.headers['cache-control']).toBe('no-cache');
+    expect(r.headers['x-content-type-options']).toBe('nosniff');
+    expect(r.body.toString()).toBe('contenido');
+    expect(descarga.mock.calls[0][0]).toMatch(
+      /^https:\/\/res\.cloudinary\.com\/nube\/image\/authenticated\/s--[\w-]+--\//,
+    );
+  });
+
+  it('no la pide a Cloudinary si la empresa ya no está aprobada', async () => {
+    findFirst.mockResolvedValue(null);
+    await pedir().expect(404);
+    expect(descarga).not.toHaveBeenCalled();
+  });
+
+  it('responde 404 si Cloudinary no la tiene', async () => {
+    descarga.mockResolvedValue(new Response(null, { status: 404 }));
+    await pedir().expect(404);
+  });
+
+  it('responde error si Cloudinary falla', async () => {
+    descarga.mockResolvedValue(new Response(null, { status: 401 }));
+    await pedir().expect(500);
+  });
+});

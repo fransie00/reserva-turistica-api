@@ -1,4 +1,5 @@
 import { BadRequestException } from '@nestjs/common';
+import { v2 as cloudinary } from 'cloudinary';
 import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -17,6 +18,7 @@ describe('integridad de las imágenes subidas', () => {
   beforeEach(() => {
     carpeta = mkdtempSync(join(tmpdir(), 'subidas-'));
     process.env.UPLOADS_DIR = carpeta;
+    delete process.env.CLOUDINARY_URL;
   });
 
   afterEach(() => {
@@ -108,5 +110,61 @@ describe('integridad de las imágenes subidas', () => {
       almacen.guardar([{ buffer: valida }, { buffer: await crear() }]),
     ).rejects.toThrow(BadRequestException);
     expect(readdirSync(carpeta)).toEqual([]);
+  });
+});
+
+describe('imágenes en Cloudinary', () => {
+  const almacen = new AlmacenImagenes();
+  const foto = () => base().png().toBuffer();
+
+  /** Simula la subida: cada llamada responde con el siguiente resultado. */
+  const simularSubida = (...errores: (Error | undefined)[]) =>
+    vi
+      .spyOn(cloudinary.uploader, 'upload_stream')
+      .mockImplementation((_opciones, avisar) => {
+        const error = errores.shift();
+        return {
+          end: () => avisar?.(error as never, undefined),
+        } as never;
+      });
+  const simularBorrado = () =>
+    vi.spyOn(cloudinary.uploader, 'destroy').mockResolvedValue({});
+
+  beforeEach(() => {
+    process.env.CLOUDINARY_URL = 'cloudinary://clave:secreto@nube';
+  });
+
+  afterEach(() => {
+    delete process.env.CLOUDINARY_URL;
+    vi.restoreAllMocks();
+  });
+
+  it('sube la foto como privada', async () => {
+    const subida = simularSubida(undefined);
+    const [nombre] = await almacen.guardar([{ buffer: await foto() }]);
+    expect(subida.mock.calls[0][0]).toMatchObject({
+      type: 'authenticated',
+      public_id: `explora/lugares/${nombre.split('.')[0]}`,
+    });
+  });
+
+  it('si una subida falla, borra todas y propaga el error', async () => {
+    simularSubida(undefined, new Error('sin cupo'));
+    const borrado = simularBorrado();
+    const buffer = await foto();
+    await expect(almacen.guardar([{ buffer }, { buffer }])).rejects.toThrow(
+      'sin cupo',
+    );
+    expect(borrado).toHaveBeenCalledTimes(2);
+  });
+
+  it('borra la foto y su copia en la CDN', async () => {
+    const borrado = simularBorrado();
+    await almacen.borrar(['abc.png']);
+    expect(borrado).toHaveBeenCalledWith('explora/lugares/abc', {
+      resource_type: 'image',
+      type: 'authenticated',
+      invalidate: true,
+    });
   });
 });
