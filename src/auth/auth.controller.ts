@@ -74,6 +74,13 @@ export class AuthController {
   }
 
   @UseGuards(JwtAuthGuard)
+  @Post('logout')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  logout(@CurrentUser('id') usuarioId: number): Promise<void> {
+    return this.auth.cerrarSesion(usuarioId);
+  }
+
+  @UseGuards(JwtAuthGuard)
   @Get('profile')
   profile(@CurrentUser('id') usuarioId: number): Promise<UsuarioPublicoDto> {
     return this.auth.getProfile(usuarioId);

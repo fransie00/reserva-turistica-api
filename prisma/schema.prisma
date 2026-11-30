@@ -55,6 +55,8 @@ model Usuario {
   creado_en       DateTime @default(now())
   /// Las sesiones emitidas antes de esta fecha dejan de valer.
   password_cambiada_en DateTime?
+  /// Avanza al cerrar sesión: los tokens con una versión anterior dejan de valer.
+  sesion_version       Int       @default(0)
 
   rol                 Rol                 @relation(fields: [rol_id], references: [id])
   empresa             Empresa?

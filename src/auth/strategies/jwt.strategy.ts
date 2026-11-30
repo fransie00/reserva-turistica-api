@@ -23,7 +23,8 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
   /**
    * Se ejecuta con un token ya verificado (firma y expiración).
    * Consulta el usuario en cada petición: si fue desactivado, eliminado
-   * o cambió de rol, el efecto es inmediato aunque el token siga vigente.
+   * cambió de rol o cerró
+   * sesión, el efecto es inmediato aunque el token siga vigente.
    */
   async validate(payload: JwtPayload): Promise<UsuarioPublicoDto> {
     const usuario = await this.prisma.usuario.findUnique({
@@ -33,6 +34,11 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
 
     if (!usuario || !usuario.activo) {
       throw new UnauthorizedException('Token inválido o usuario inactivo');
+    }
+    if ((payload.ver ?? 0) !== usuario.sesion_version) {
+      throw new UnauthorizedException(
+        'La sesión se cerró: inicia sesión otra vez',
+      );
     }
     // `iat` viene en segundos.
     const cambio = usuario.password_cambiada_en;

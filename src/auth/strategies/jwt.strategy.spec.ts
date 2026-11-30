@@ -25,6 +25,7 @@ describe('JwtStrategy.validate', () => {
       password_hash: 'x',
       activo: true,
       rol: { nombre: 'empresa' },
+      sesion_version: 0,
     });
     const usuario = await strategy.validate(payload);
     expect(usuario).toEqual({

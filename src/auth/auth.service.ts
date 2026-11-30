@@ -58,7 +58,10 @@ export class AuthService {
         },
         include: { rol: true },
       });
-      return this.emitirSesion(aUsuarioPublico(usuario));
+      return this.emitirSesion(
+        aUsuarioPublico(usuario),
+        usuario.sesion_version,
+      );
     } catch (error) {
       if (this.esViolacionUnica(error)) {
         throw new ConflictException(this.mensajeConflicto(error));
@@ -84,7 +87,15 @@ export class AuthService {
       throw new ForbiddenException('La cuenta está desactivada');
     }
 
-    return this.emitirSesion(aUsuarioPublico(usuario));
+    return this.emitirSesion(aUsuarioPublico(usuario), usuario.sesion_version);
+  }
+
+  /** Invalida todos los tokens emitidos para la cuenta, en todos sus dispositivos. */
+  async cerrarSesion(usuarioId: number): Promise<void> {
+    await this.prisma.usuario.update({
+      where: { id: usuarioId },
+      data: { sesion_version: { increment: 1 } },
+    });
   }
 
   async getProfile(usuarioId: number): Promise<UsuarioPublicoDto> {
@@ -110,11 +121,13 @@ export class AuthService {
 
   private async emitirSesion(
     usuario: UsuarioPublicoDto,
+    version: number,
   ): Promise<AuthResponseDto> {
     const payload: JwtPayload = {
       sub: usuario.id,
       email: usuario.email,
       rol: usuario.rol,
+      ver: version,
     };
     return { access_token: await this.jwt.signAsync(payload), usuario };
   }
