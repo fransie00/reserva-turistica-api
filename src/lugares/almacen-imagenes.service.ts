@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { mkdir, unlink, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { BadRequestException, Injectable, Logger } from '@nestjs/common';
+import sharp from 'sharp';
 
 export const MAX_IMAGENES = 5;
 export const MAX_BYTES_IMAGEN = 5 * 1024 * 1024;
@@ -32,18 +33,52 @@ function extensionDe(b: Buffer): 'jpg' | 'png' | 'webp' | null {
   return null;
 }
 
+/** Unos 40 megapíxeles: más que cualquier cámara de teléfono habitual, pero acota la memoria. */
+const MAX_PIXELES = 40_000_000;
+
+/**
+ * Vuelve a escribir la foto a partir de sus píxeles (OWASP A08). Así se comprueba que de verdad es
+ * una imagen y completa, y se descarta lo que traiga pegado y los metadatos, como la ubicación GPS.
+ */
+async function reconstruir(
+  buffer: Buffer,
+  formato: 'jpg' | 'png' | 'webp',
+): Promise<Buffer> {
+  try {
+    const imagen = sharp(buffer, {
+      limitInputPixels: MAX_PIXELES,
+      failOn: 'error',
+    })
+      // Aplica la orientación de la cámara antes de perder ese dato.
+      .rotate();
+    if (formato === 'jpg') return await imagen.jpeg({ quality: 90 }).toBuffer();
+    if (formato === 'webp')
+      return await imagen.webp({ quality: 90 }).toBuffer();
+    return await imagen.png().toBuffer();
+  } catch {
+    throw new BadRequestException(
+      'Una de las imágenes está dañada o es demasiado grande',
+    );
+  }
+}
+
 @Injectable()
 export class AlmacenImagenes {
   private readonly logger = new Logger(AlmacenImagenes.name);
 
   /** Valida todas antes de escribir la primera. Devuelve los nombres de archivo generados. */
   async guardar(archivos: ArchivoSubido[]): Promise<string[]> {
-    const listos = archivos.map(({ buffer }) => {
+    // Una por una: decodificar varias fotos grandes a la vez gastaría demasiada memoria.
+    const listos: { buffer: Buffer; nombre: string }[] = [];
+    for (const { buffer } of archivos) {
       const extension = extensionDe(buffer);
       if (!extension)
         throw new BadRequestException('Las imágenes deben ser JPG, PNG o WebP');
-      return { buffer, nombre: `${randomUUID()}.${extension}` };
-    });
+      listos.push({
+        buffer: await reconstruir(buffer, extension),
+        nombre: `${randomUUID()}.${extension}`,
+      });
+    }
     const nombres = listos.map((a) => a.nombre);
     try {
       await mkdir(directorioSubidas(), { recursive: true });
