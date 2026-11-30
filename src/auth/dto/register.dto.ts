@@ -6,8 +6,8 @@ import {
   IsOptional,
   IsString,
   MaxLength,
-  MinLength,
 } from 'class-validator';
+import { ContrasenaSegura } from '../../common/validators/contrasena.validator.js';
 import { IsRut } from '../../common/validators/is-rut.validator.js';
 import { Telefono } from '../../common/validators/telefono.validator.js';
 import { normalizarRut } from '../../common/utils/rut.util.js';
@@ -36,9 +36,7 @@ export class RegisterDto {
   @IsEmail()
   email: string;
 
-  @IsString()
-  @MinLength(8, { message: 'La contraseña debe tener al menos 8 caracteres' })
-  @MaxLength(72, { message: 'La contraseña no puede superar 72 caracteres' })
+  @ContrasenaSegura()
   password: string;
 
   @IsOptional()

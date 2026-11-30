@@ -1,6 +1,7 @@
 import 'dotenv/config';
 import { PrismaPg } from '@prisma/adapter-pg';
 import bcrypt from 'bcrypt';
+import { problemaDeContrasena } from '../src/common/utils/contrasena.util.js';
 import {
   calcularDigitoVerificador,
   esRutValido,
@@ -57,11 +58,11 @@ async function sembrarAdmin(): Promise<void> {
 
   const rut = normalizarRut(ADMIN_RUT) as string;
   if (!esRutValido(rut)) throw new Error(`ADMIN_RUT inválido: ${ADMIN_RUT}`);
-  if (ADMIN_PASSWORD.length < 8) {
-    throw new Error('ADMIN_PASSWORD debe tener al menos 8 caracteres');
-  }
-
   const email = ADMIN_EMAIL.trim().toLowerCase();
+  // La política solo se exige al crearlo: un administrador existente no impide arrancar.
+  const existe = await prisma.usuario.findUnique({ where: { email }, select: { id: true } });
+  const problema = problemaDeContrasena(ADMIN_PASSWORD);
+  if (!existe && problema) throw new Error(`ADMIN_PASSWORD: ${problema}`);
   const rolAdmin = await prisma.rol.findUniqueOrThrow({
     where: { nombre: RolNombre.admin },
   });
