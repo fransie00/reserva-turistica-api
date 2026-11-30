@@ -3,6 +3,8 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 import { AppModule, ObserveInstrument } from './app.module.js';
 import { configurarEntradas } from './common/pipes/configurar-entradas.js';
 import { directorioSubidas } from './lugares/almacen-imagenes.service.js';
+import { servirImagenes } from './lugares/imagenes-visibles.js';
+import { PrismaService } from './prisma/prisma.service.js';
 import { activarCabecerasDeSeguridad } from './seguridad/cabeceras.js';
 
 async function bootstrap() {
@@ -12,10 +14,7 @@ async function bootstrap() {
   activarCabecerasDeSeguridad(app);
   configurarEntradas(app);
   // Imágenes subidas por las empresas
-  app.useStaticAssets(directorioSubidas(), {
-    prefix: '/uploads/',
-    setHeaders: (res) => res.setHeader('X-Content-Type-Options', 'nosniff'),
-  });
+  servirImagenes(app, app.get(PrismaService), directorioSubidas());
   await app.listen(process.env.PORT ?? 3000);
 }
 await bootstrap();
