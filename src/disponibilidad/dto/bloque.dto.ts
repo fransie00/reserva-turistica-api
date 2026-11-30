@@ -2,7 +2,7 @@ import { IsEnum, IsOptional, Matches } from 'class-validator';
 
 export class MesDto {
   @IsOptional()
-  @Matches(/^\d{4}-(0[1-9]|1[0-2])$/, {
+  @Matches(/^[1-9]\d{3}-(0[1-9]|1[0-2])$/, {
     message: 'El mes debe tener formato AAAA-MM',
   })
   mes?: string;

@@ -3,7 +3,6 @@ import {
   Controller,
   Get,
   Param,
-  ParseIntPipe,
   Patch,
   Query,
   UseGuards,
@@ -20,6 +19,7 @@ import type {
   BloquesDelMesDto,
 } from './dto/bloque-response.dto.js';
 import { CambiarEstadoBloqueDto, MesDto } from './dto/bloque.dto.js';
+import { IdPipe } from '../common/pipes/id.pipe.js';
 
 /** Disponibilidad publicada de un lugar: solo clientes, como el catálogo. */
 @Controller('lugares')
@@ -30,7 +30,7 @@ export class DisponibilidadPublicaController {
 
   @Get(':id/disponibilidad')
   listar(
-    @Param('id', ParseIntPipe) id: number,
+    @Param('id', IdPipe) id: number,
     @Query() { mes }: MesDto,
   ): Promise<BloquesDelMesDto<BloqueDisponibleDto>> {
     return this.disponibilidad.listarDeLugar(id, mes);
@@ -55,7 +55,7 @@ export class BloquesController {
   @Patch(':id/estado')
   cambiarEstado(
     @CurrentUser('id') usuarioId: number,
-    @Param('id', ParseIntPipe) id: number,
+    @Param('id', IdPipe) id: number,
     @Body() dto: CambiarEstadoBloqueDto,
   ): Promise<BloqueEmpresaDto> {
     return this.disponibilidad.cambiarEstado(usuarioId, id, dto.estado);

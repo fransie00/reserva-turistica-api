@@ -4,7 +4,6 @@ import {
   Get,
   HttpCode,
   Param,
-  ParseIntPipe,
   Post,
   Put,
   UseGuards,
@@ -25,6 +24,7 @@ import type {
 } from './dto/horario-response.dto.js';
 import { HorariosService } from './horarios.service.js';
 import { Evento } from '../seguridad/evento.decorator.js';
+import { IdPipe } from '../common/pipes/id.pipe.js';
 
 /** Horarios reutilizables: solo cuentas `empresa` aprobadas, y solo los propios. */
 @Controller('horarios')
@@ -59,7 +59,7 @@ export class HorariosController {
   @Put(':id')
   actualizar(
     @CurrentUser('id') usuarioId: number,
-    @Param('id', ParseIntPipe) id: number,
+    @Param('id', IdPipe) id: number,
     @Body() dto: GuardarHorarioDto,
   ): Promise<HorarioDto> {
     return this.horarios.actualizar(usuarioId, id, dto);
@@ -68,7 +68,7 @@ export class HorariosController {
   @Get(':id/impacto')
   impacto(
     @CurrentUser('id') usuarioId: number,
-    @Param('id', ParseIntPipe) id: number,
+    @Param('id', IdPipe) id: number,
   ): Promise<ImpactoDto> {
     return this.horarios.impacto(usuarioId, id);
   }
@@ -78,7 +78,7 @@ export class HorariosController {
   @HttpCode(204)
   eliminar(
     @CurrentUser('id') usuarioId: number,
-    @Param('id', ParseIntPipe) id: number,
+    @Param('id', IdPipe) id: number,
     @Body() { motivo }: EliminarHorarioDto,
   ): Promise<void> {
     return this.horarios.eliminar(usuarioId, id, motivo);
@@ -87,7 +87,7 @@ export class HorariosController {
   @Post(':id/aplicar')
   aplicar(
     @CurrentUser('id') usuarioId: number,
-    @Param('id', ParseIntPipe) id: number,
+    @Param('id', IdPipe) id: number,
     @Body() dto: AplicarHorarioDto,
   ): Promise<AplicacionDto> {
     return this.horarios.aplicar(usuarioId, id, dto);
