@@ -37,7 +37,7 @@ function extensionDe(b: Buffer): 'jpg' | 'png' | 'webp' | null {
 const MAX_PIXELES = 40_000_000;
 
 /**
- * Vuelve a escribir la foto a partir de sus píxeles (OWASP A08). Así se comprueba que de verdad es
+ * Vuelve a escribir la foto a partir de sus píxeles (OWASP A3 y A7:2017). Así se comprueba que de verdad es
  * una imagen y completa, y se descarta lo que traiga pegado y los metadatos, como la ubicación GPS.
  */
 async function reconstruir(

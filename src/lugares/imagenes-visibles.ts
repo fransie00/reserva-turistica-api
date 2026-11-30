@@ -7,7 +7,7 @@ const NOMBRE =
   /^\/([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\.(?:jpg|png|webp))$/;
 
 /**
- * Imágenes de los lugares (OWASP A01): solo se entregan mientras la empresa siga aprobada y con la
+ * Imágenes de los lugares (OWASP A5:2017): solo se entregan mientras la empresa siga aprobada y con la
  * cuenta activa. Se consulta en cada petición, así revocarla tiene efecto inmediato.
  */
 export function servirImagenes(

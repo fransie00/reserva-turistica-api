@@ -10,7 +10,7 @@ const MIN_DISTINTOS = 10;
 const PUBLICADOS = ['cambia-este-secreto-por-uno-largo-y-aleatorio'];
 
 /**
- * OWASP A04: quien conozca o adivine el secreto puede fabricar un token de administrador,
+ * OWASP A2:2017: quien conozca o adivine el secreto puede fabricar un token de administrador,
  * así que la API no arranca con uno débil. El mensaje nunca muestra el valor.
  */
 export function exigirSecretoFuerte(config: ConfigService): string {

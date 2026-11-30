@@ -2,7 +2,7 @@ import { Logger } from '@nestjs/common';
 import type { Request } from 'express';
 
 /*
- * Registro de eventos de seguridad (OWASP A09). Una línea JSON por evento, con el logger de Nest.
+ * Registro de eventos de seguridad (OWASP A10:2017). Una línea JSON por evento, con el logger de Nest.
  * Solo se escriben datos elegidos uno a uno: nunca el cuerpo, las cabeceras ni la query, que pueden
  * traer contraseñas, tokens o RUT.
  */

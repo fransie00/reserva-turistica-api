@@ -5,7 +5,7 @@ WORKDIR /app
 
 # Manifiestos, lockfile y permisos de build scripts de pnpm (bcrypt, prisma, esbuild)
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
-# Instala la versión de pnpm fijada en package.json y verifica su huella (OWASP A03)
+# Instala la versión de pnpm fijada en package.json y verifica su huella (OWASP A9:2017)
 RUN corepack enable && corepack install
 RUN pnpm install --frozen-lockfile
 

@@ -9,7 +9,7 @@ const correoDe = (req: Record<string, unknown>): string => {
 };
 
 /*
- * Límite de intentos (OWASP A07). Los contadores viven en memoria: valen para una sola instancia
+ * Límite de intentos (OWASP A2:2017). Los contadores viven en memoria: valen para una sola instancia
  * y se reinician con la API.
  *
  * - `cuenta`: frena la fuerza bruta sobre un correo, venga de donde venga.
