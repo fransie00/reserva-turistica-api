@@ -1,7 +1,7 @@
 import type { NestExpressApplication } from '@nestjs/platform-express';
 
 /**
- * Cabeceras de seguridad (OWASP A02). Debe llamarse justo después de crear la app,
+ * Cabeceras de seguridad (OWASP A6:2017). Debe llamarse justo después de crear la app,
  * antes de registrar archivos estáticos, para que también las lleven.
  */
 export function activarCabecerasDeSeguridad(app: NestExpressApplication): void {

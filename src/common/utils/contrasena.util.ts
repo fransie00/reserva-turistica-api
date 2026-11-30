@@ -1,5 +1,5 @@
 /*
- * Política de contraseñas (OWASP A07): largo mínimo y rechazo de las comunes. No exige mezclar
+ * Política de contraseñas (OWASP A2:2017): largo mínimo y rechazo de las comunes. No exige mezclar
  * mayúsculas o símbolos, que empuja a patrones previsibles. La lista es corta y local: no es una
  * base de contraseñas filtradas.
  */

@@ -9,7 +9,7 @@ import {
 const MAX_NIVELES = 20;
 
 /**
- * Rechaza (OWASP A10) lo que haría fallar al servidor antes de llegar a las validaciones:
+ * Rechaza (OWASP A6 y A8:2017) lo que haría fallar al servidor antes de llegar a las validaciones:
  * el carácter nulo, que PostgreSQL no admite, y estructuras tan anidadas que agotan la pila.
  * Recorre con una lista y no con recursión, para no sufrir el mismo problema.
  */

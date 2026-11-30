@@ -4,7 +4,7 @@ import { join } from 'node:path';
 const leer = (archivo: string): string =>
   readFileSync(join(import.meta.dirname, '../..', archivo), 'utf8');
 
-// OWASP A03: la herramienta que instala las dependencias no puede cambiar sola.
+// OWASP A9:2017: la herramienta que instala las dependencias no puede cambiar sola.
 describe('versión de pnpm', () => {
   it('está fijada en package.json con su huella de integridad', () => {
     const { packageManager } = JSON.parse(leer('package.json')) as {

@@ -15,7 +15,7 @@ const archivos = (carpeta: string): string[] =>
 
 const codigo = [...archivos('src'), ...archivos('prisma')];
 
-// OWASP A05: formas de ejecutar texto como código o como SQL.
+// OWASP A1:2017: formas de ejecutar texto como código o como SQL.
 const PROHIBIDO: [string, RegExp][] = [
   [
     'SQL sin parametrizar ($queryRawUnsafe / $executeRawUnsafe)',
