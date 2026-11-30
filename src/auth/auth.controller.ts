@@ -8,6 +8,7 @@ import {
   Post,
   UseGuards,
 } from '@nestjs/common';
+import { SkipThrottle, Throttle, ThrottlerGuard } from '@nestjs/throttler';
 import { AuthService } from './auth.service.js';
 import { CurrentUser } from './decorators/current-user.decorator.js';
 import { ActualizarPerfilDto } from './dto/actualizar-perfil.dto.js';
@@ -22,6 +23,7 @@ import {
 } from './dto/recuperar-password.dto.js';
 import { RegisterDto } from './dto/register.dto.js';
 import { JwtAuthGuard } from './guards/jwt-auth.guard.js';
+import { LIMITE_LOGIN, SOLO_POR_ORIGEN } from './limite-intentos.js';
 import { RecuperacionService } from './recuperacion.service.js';
 
 @Controller('auth')
@@ -32,6 +34,8 @@ export class AuthController {
   ) {}
 
   @Post('olvide-password')
+  @UseGuards(ThrottlerGuard)
+  @SkipThrottle(SOLO_POR_ORIGEN)
   @HttpCode(HttpStatus.OK)
   async olvidePassword(
     @Body() dto: OlvidePasswordDto,
@@ -44,6 +48,8 @@ export class AuthController {
   }
 
   @Post('restablecer-password')
+  @UseGuards(ThrottlerGuard)
+  @SkipThrottle(SOLO_POR_ORIGEN)
   @HttpCode(HttpStatus.OK)
   async restablecerPassword(
     @Body() dto: RestablecerPasswordDto,
@@ -53,11 +59,15 @@ export class AuthController {
   }
 
   @Post('register')
+  @UseGuards(ThrottlerGuard)
+  @SkipThrottle(SOLO_POR_ORIGEN)
   register(@Body() dto: RegisterDto): Promise<AuthResponseDto> {
     return this.auth.register(dto);
   }
 
   @Post('login')
+  @UseGuards(ThrottlerGuard)
+  @Throttle(LIMITE_LOGIN)
   @HttpCode(HttpStatus.OK)
   login(@Body() dto: LoginDto): Promise<AuthResponseDto> {
     return this.auth.login(dto);
