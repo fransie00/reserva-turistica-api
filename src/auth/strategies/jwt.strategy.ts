@@ -4,6 +4,7 @@ import { PassportStrategy } from '@nestjs/passport';
 import { ExtractJwt, Strategy } from 'passport-jwt';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import type { UsuarioPublicoDto } from '../dto/auth-response.dto.js';
+import { ALGORITMO_JWT } from '../secreto-jwt.js';
 import { aUsuarioPublico } from '../usuario-publico.mapper.js';
 import type { JwtPayload } from '../interfaces/jwt-payload.interface.js';
 
@@ -16,6 +17,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     super({
       jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
       ignoreExpiration: false,
+      algorithms: [ALGORITMO_JWT],
       secretOrKey: config.getOrThrow<string>('JWT_SECRET'),
     });
   }
