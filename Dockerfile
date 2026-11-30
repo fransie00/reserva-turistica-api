@@ -31,6 +31,11 @@ COPY --from=builder /app/prisma.config.ts ./prisma.config.ts
 COPY --from=builder /app/src/generated ./src/generated
 COPY --from=builder /app/src/common ./src/common
 
+# Sin privilegios de root (OWASP A6:2017). El código queda en solo lectura para este usuario;
+# lo único que puede escribir es la carpeta de imágenes subidas.
+RUN mkdir -p /app/uploads && chown node:node /app/uploads
+USER node
+
 EXPOSE 3000
 
 # Aplica migraciones pendientes, siembra los roles (idempotente) y arranca la API
