@@ -5,7 +5,6 @@ import {
   Get,
   HttpCode,
   Param,
-  ParseIntPipe,
   Post,
   Put,
   Query,
@@ -33,6 +32,7 @@ import {
 import type { LugarDetalleDto, LugarDto } from './dto/lugar-response.dto.js';
 import { LugaresService } from './lugares.service.js';
 import { Evento } from '../seguridad/evento.decorator.js';
+import { IdPipe } from '../common/pipes/id.pipe.js';
 
 /** Gestión: solo cuentas `empresa` aprobadas por un administrador. */
 const SoloEmpresaAprobada = () =>
@@ -81,14 +81,14 @@ export class LugaresController {
   @SoloEmpresaAprobada()
   obtenerMio(
     @CurrentUser('id') usuarioId: number,
-    @Param('id', ParseIntPipe) id: number,
+    @Param('id', IdPipe) id: number,
   ): Promise<LugarDto> {
     return this.lugares.obtenerMio(usuarioId, id);
   }
 
   @Get(':id')
   @SoloCliente()
-  detalle(@Param('id', ParseIntPipe) id: number): Promise<LugarDetalleDto> {
+  detalle(@Param('id', IdPipe) id: number): Promise<LugarDetalleDto> {
     return this.lugares.obtenerPublico(id);
   }
 
@@ -108,7 +108,7 @@ export class LugaresController {
   @Imagenes()
   actualizar(
     @CurrentUser('id') usuarioId: number,
-    @Param('id', ParseIntPipe) id: number,
+    @Param('id', IdPipe) id: number,
     @Body() dto: ActualizarLugarDto,
     @UploadedFiles() imagenes: ArchivoSubido[] = [],
   ): Promise<LugarDto> {
@@ -121,7 +121,7 @@ export class LugaresController {
   @SoloEmpresaAprobada()
   eliminar(
     @CurrentUser('id') usuarioId: number,
-    @Param('id', ParseIntPipe) id: number,
+    @Param('id', IdPipe) id: number,
   ): Promise<void> {
     return this.lugares.eliminar(usuarioId, id);
   }

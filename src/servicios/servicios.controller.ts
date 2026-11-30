@@ -3,7 +3,6 @@ import {
   Controller,
   Get,
   Param,
-  ParseIntPipe,
   Patch,
   Post,
   Put,
@@ -21,6 +20,7 @@ import {
 import type { ServicioDto } from './dto/servicio-response.dto.js';
 import { ServiciosService } from './servicios.service.js';
 import { Evento } from '../seguridad/evento.decorator.js';
+import { IdPipe } from '../common/pipes/id.pipe.js';
 
 /** Gestión: solo cuentas `empresa` aprobadas. El cliente ve los servicios en GET /lugares/:id. */
 @Controller('servicios')
@@ -37,7 +37,7 @@ export class ServiciosController {
   @Get('mios/:id')
   obtenerMio(
     @CurrentUser('id') usuarioId: number,
-    @Param('id', ParseIntPipe) id: number,
+    @Param('id', IdPipe) id: number,
   ): Promise<ServicioDto> {
     return this.servicios.obtenerMio(usuarioId, id);
   }
@@ -53,7 +53,7 @@ export class ServiciosController {
   @Put(':id')
   actualizar(
     @CurrentUser('id') usuarioId: number,
-    @Param('id', ParseIntPipe) id: number,
+    @Param('id', IdPipe) id: number,
     @Body() dto: GuardarServicioDto,
   ): Promise<ServicioDto> {
     return this.servicios.actualizar(usuarioId, id, dto);
@@ -63,7 +63,7 @@ export class ServiciosController {
   @Evento('estado_servicio_cambiado')
   cambiarEstado(
     @CurrentUser('id') usuarioId: number,
-    @Param('id', ParseIntPipe) id: number,
+    @Param('id', IdPipe) id: number,
     @Body() dto: CambiarEstadoServicioDto,
   ): Promise<ServicioDto> {
     return this.servicios.cambiarEstado(usuarioId, id, dto.estado);

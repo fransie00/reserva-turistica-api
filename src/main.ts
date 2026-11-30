@@ -1,7 +1,7 @@
-import { ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { AppModule, ObserveInstrument } from './app.module.js';
+import { configurarEntradas } from './common/pipes/configurar-entradas.js';
 import { directorioSubidas } from './lugares/almacen-imagenes.service.js';
 import { activarCabecerasDeSeguridad } from './seguridad/cabeceras.js';
 
@@ -10,13 +10,7 @@ async function bootstrap() {
     instrument: ObserveInstrument,
   });
   activarCabecerasDeSeguridad(app);
-  app.useGlobalPipes(
-    new ValidationPipe({
-      whitelist: true,
-      forbidNonWhitelisted: true,
-      transform: true,
-    }),
-  );
+  configurarEntradas(app);
   // Imágenes subidas por las empresas
   app.useStaticAssets(directorioSubidas(), {
     prefix: '/uploads/',

@@ -3,7 +3,6 @@ import {
   Controller,
   Get,
   Param,
-  ParseIntPipe,
   Patch,
   Put,
   Query,
@@ -23,6 +22,7 @@ import { FiltroEmpresasDto } from './dto/filtro-empresas.dto.js';
 import { GuardarEmpresaDto } from './dto/guardar-empresa.dto.js';
 import { EmpresasService } from './empresas.service.js';
 import { Evento } from '../seguridad/evento.decorator.js';
+import { IdPipe } from '../common/pipes/id.pipe.js';
 
 @Controller('empresas')
 export class EmpresasController {
@@ -66,14 +66,14 @@ export class EmpresasController {
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('admin')
   cambiarVerificacion(
-    @Param('id', ParseIntPipe) id: number,
+    @Param('id', IdPipe) id: number,
     @Body() dto: CambiarVerificacionDto,
   ): Promise<EmpresaPrivadaDto> {
     return this.empresas.cambiarVerificacion(id, dto);
   }
 
   @Get(':id')
-  detalle(@Param('id', ParseIntPipe) id: number): Promise<EmpresaPublicaDto> {
+  detalle(@Param('id', IdPipe) id: number): Promise<EmpresaPublicaDto> {
     return this.empresas.obtenerVerificada(id);
   }
 }
