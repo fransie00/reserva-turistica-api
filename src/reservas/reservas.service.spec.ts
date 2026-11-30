@@ -87,13 +87,22 @@ describe('ReservasService', () => {
       hora_inicio: '09:00',
       hora_fin: '11:00',
     };
-    const preparar = (encontrado: object | null = bloque, descontados = 1) => {
+    const preparar = (
+      encontrado: object | null = bloque,
+      descontados = 1,
+      yaReservados = 0,
+    ) => {
       const tx = {
         bloqueHorario: {
           findFirst: vi.fn().mockResolvedValue(encontrado),
           updateMany: vi.fn().mockResolvedValue({ count: descontados }),
         },
-        reserva: { create: vi.fn().mockResolvedValue(fila('pendiente')) },
+        reserva: {
+          create: vi.fn().mockResolvedValue(fila('pendiente')),
+          aggregate: vi.fn().mockResolvedValue({
+            _sum: { cantidad_personas: yaReservados || null },
+          }),
+        },
       };
       const $transaction = vi.fn((fn: (t: typeof tx) => unknown) => fn(tx));
       const service = new ReservasService({
@@ -142,10 +151,39 @@ describe('ReservasService', () => {
       ['sobran', [acompanante, acompanante]],
     ])('rechaza si %s acompañantes', async (_caso, acompanantes) => {
       const { tx, service } = preparar();
-      await expect(
-        service.crear(7, { ...dto, acompanantes }),
-      ).rejects.toThrow('cada acompañante');
+      await expect(service.crear(7, { ...dto, acompanantes })).rejects.toThrow(
+        'cada acompañante',
+      );
       expect(tx.bloqueHorario.updateMany).not.toHaveBeenCalled();
+    });
+
+    // dto pide 2 cupos: con 3 ya reservados suma 5 y con 4 suma 6.
+    it('acepta hasta completar 5 cupos en la misma salida', async () => {
+      const { tx, service } = preparar(bloque, 1, 3);
+      await service.crear(7, dto);
+      expect(tx.reserva.create).toHaveBeenCalled();
+      expect(tx.reserva.aggregate.mock.calls[0][0].where).toEqual({
+        cliente_id: 7,
+        bloque_id: 5,
+        estado: { in: ['pendiente', 'aceptada'] },
+      });
+    });
+
+    it('rechaza si con las reservas anteriores pasa de 5', async () => {
+      const { tx, service } = preparar(bloque, 1, 4);
+      await expect(service.crear(7, dto)).rejects.toThrow(
+        'máximo 5 cupos por salida. Ya tienes 4',
+      );
+      expect(tx.reserva.create).not.toHaveBeenCalled();
+    });
+
+    // El conteo va después de bloquear la fila de la salida: así dos solicitudes a la vez no se cuelan.
+    it('cuenta las reservas después de tomar la salida', async () => {
+      const { tx, service } = preparar();
+      await service.crear(7, dto);
+      expect(tx.reserva.aggregate.mock.invocationCallOrder[0]).toBeGreaterThan(
+        tx.bloqueHorario.updateMany.mock.invocationCallOrder[0],
+      );
     });
 
     it('rechaza si no alcanzan los cupos', async () => {

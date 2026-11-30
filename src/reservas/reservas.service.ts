@@ -7,6 +7,7 @@ import { esFuturo } from '../disponibilidad/reglas.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import type { CrearReservaDto } from './dto/crear-reserva.dto.js';
 import type { ReservaClienteDto } from './dto/reserva-response.dto.js';
+import { MAX_CUPOS_POR_CLIENTE, MENSAJE_MAXIMO } from './limite-cupos.js';
 
 const seleccion = {
   id: true,
@@ -167,6 +168,22 @@ export class ReservasService {
       if (count === 0) {
         throw new ConflictException(
           'No quedan cupos suficientes en ese horario',
+        );
+      }
+      // La actualización anterior bloquea la fila de la salida hasta el final de la transacción:
+      // una solicitud simultánea espera aquí y ya ve esta reserva. Si se rechaza, se deshace todo.
+      const { _sum } = await tx.reserva.aggregate({
+        where: {
+          cliente_id: clienteId,
+          bloque_id: dto.bloque_id,
+          estado: { in: ['pendiente', 'aceptada'] },
+        },
+        _sum: { cantidad_personas: true },
+      });
+      const previos = _sum.cantidad_personas ?? 0;
+      if (previos + dto.cantidad_personas > MAX_CUPOS_POR_CLIENTE) {
+        throw new ConflictException(
+          `${MENSAJE_MAXIMO}. Ya tienes ${previos} en este horario.`,
         );
       }
       await tx.bloqueHorario.updateMany({

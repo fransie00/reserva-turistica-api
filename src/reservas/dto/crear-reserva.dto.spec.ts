@@ -28,3 +28,26 @@ describe('CrearReservaDto', () => {
     await expect(validate(preparar(acompanante))).resolves.toHaveLength(1);
   });
 });
+
+describe('CrearReservaDto: máximo de cupos', () => {
+  const pedir = (personas: number) =>
+    plainToInstance(CrearReservaDto, {
+      bloque_id: 5,
+      cantidad_personas: personas,
+      acompanantes: Array.from({ length: personas - 1 }, () => ({
+        nombre_completo: 'Ana',
+        rut: '11111111-1',
+      })),
+    });
+
+  it('acepta 5 cupos', async () => {
+    await expect(validate(pedir(5))).resolves.toEqual([]);
+  });
+
+  it('rechaza 6 cupos', async () => {
+    const errores = await validate(pedir(6));
+    expect(
+      errores.flatMap((e) => Object.values(e.constraints ?? {})),
+    ).toContain('Puedes reservar como máximo 5 cupos por salida');
+  });
+});
