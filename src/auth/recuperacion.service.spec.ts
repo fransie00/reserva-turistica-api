@@ -85,3 +85,48 @@ describe('RecuperacionService', () => {
     expect(prisma.usuario.update).not.toHaveBeenCalled();
   });
 });
+
+describe('RecuperacionService.cuentaDelEnlace', () => {
+  const vigente = {
+    usado_en: null,
+    expira_en: new Date(Date.now() + 60_000),
+    usuario: { ...usuario, email: 'francisco@mail.com' },
+  };
+
+  it('dice de qué cuenta es el enlace, con el correo oculto y sin gastarlo', async () => {
+    const { service, prisma } = crear();
+    prisma.tokenRecuperacion.findUnique.mockResolvedValue(vigente);
+
+    await expect(service.cuentaDelEnlace('abc')).resolves.toBe(
+      'fra***@mail.com',
+    );
+    expect(prisma.tokenRecuperacion.updateMany).not.toHaveBeenCalled();
+  });
+
+  it('muestra una sola letra si el correo es muy corto', async () => {
+    const { service, prisma } = crear();
+    prisma.tokenRecuperacion.findUnique.mockResolvedValue({
+      ...vigente,
+      usuario: { ...usuario, email: 'ana@mail.com' },
+    });
+
+    await expect(service.cuentaDelEnlace('abc')).resolves.toBe('a***@mail.com');
+  });
+
+  it.each([
+    ['no existe', null],
+    ['ya se usó', { ...vigente, usado_en: new Date() }],
+    ['venció', { ...vigente, expira_en: new Date(Date.now() - 1000) }],
+    [
+      'es de una cuenta desactivada',
+      { ...vigente, usuario: { ...vigente.usuario, activo: false } },
+    ],
+  ])('rechaza un enlace que %s', async (_caso, encontrado) => {
+    const { service, prisma } = crear();
+    prisma.tokenRecuperacion.findUnique.mockResolvedValue(encontrado);
+
+    await expect(service.cuentaDelEnlace('abc')).rejects.toThrow(
+      BadRequestException,
+    );
+  });
+});

@@ -13,6 +13,14 @@ const ESPERA_MS = 60_000;
 const hashDe = (token: string): string =>
   createHash('sha256').update(token).digest('hex');
 
+const ENLACE_INVALIDO = 'El enlace no es válido o ya venció. Pide uno nuevo.';
+
+/** "francisco@mail.com" -> "fra***@mail.com": permite reconocer la cuenta sin mostrarla entera. */
+const ocultar = (email: string): string => {
+  const [nombre, dominio] = email.split('@');
+  return `${nombre.slice(0, nombre.length > 4 ? 3 : 1)}***@${dominio}`;
+};
+
 @Injectable()
 export class RecuperacionService {
   private readonly logger = new Logger(RecuperacionService.name);
@@ -74,6 +82,22 @@ export class RecuperacionService {
       });
   }
 
+  /** De qué cuenta es un enlace vigente. Solo consulta: no lo gasta. */
+  async cuentaDelEnlace(token: string): Promise<string> {
+    const encontrado = await this.prisma.tokenRecuperacion.findUnique({
+      where: { token_hash: hashDe(token) },
+      include: { usuario: true },
+    });
+    if (
+      !encontrado?.usuario.activo ||
+      encontrado.usado_en ||
+      encontrado.expira_en <= new Date()
+    ) {
+      throw new BadRequestException(ENLACE_INVALIDO);
+    }
+    return ocultar(encontrado.usuario.email);
+  }
+
   async restablecer(token: string, password: string): Promise<void> {
     const password_hash = await bcrypt.hash(password, 10);
     const ahora = new Date();
@@ -95,9 +119,7 @@ export class RecuperacionService {
           })
         : undefined;
       if (!encontrado || usado?.count !== 1) {
-        throw new BadRequestException(
-          'El enlace no es válido o ya venció. Pide uno nuevo.',
-        );
+        throw new BadRequestException(ENLACE_INVALIDO);
       }
 
       await tx.usuario.update({

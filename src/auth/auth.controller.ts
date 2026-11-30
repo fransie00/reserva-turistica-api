@@ -18,6 +18,7 @@ import type {
 } from './dto/auth-response.dto.js';
 import { LoginDto } from './dto/login.dto.js';
 import {
+  EnlaceRecuperacionDto,
   OlvidePasswordDto,
   RestablecerPasswordDto,
 } from './dto/recuperar-password.dto.js';
@@ -59,6 +60,17 @@ export class AuthController {
   ): Promise<{ message: string }> {
     await this.recuperacion.restablecer(dto.token, dto.password);
     return { message: 'Contraseña actualizada' };
+  }
+
+  /** Para que la web diga de qué cuenta es la contraseña que se va a cambiar. */
+  @Post('restablecer-password/cuenta')
+  @UseGuards(ThrottlerGuard)
+  @SkipThrottle(SOLO_POR_ORIGEN)
+  @HttpCode(HttpStatus.OK)
+  async cuentaDelEnlace(
+    @Body() dto: EnlaceRecuperacionDto,
+  ): Promise<{ correo: string }> {
+    return { correo: await this.recuperacion.cuentaDelEnlace(dto.token) };
   }
 
   @Post('register')
