@@ -10,12 +10,14 @@ export class OlvidePasswordDto {
   email: string;
 }
 
-export class RestablecerPasswordDto {
+export class EnlaceRecuperacionDto {
   @IsString()
   @IsNotEmpty()
   @MaxLength(200)
   token: string;
+}
 
+export class RestablecerPasswordDto extends EnlaceRecuperacionDto {
   @ContrasenaSegura()
   password: string;
 }
