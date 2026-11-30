@@ -15,6 +15,7 @@ import { EmpresaAprobadaGuard } from '../empresas/guards/empresa-aprobada.guard.
 import { RechazarSolicitudDto } from './dto/rechazar-solicitud.dto.js';
 import type { SolicitudDto } from './dto/solicitud-response.dto.js';
 import { SolicitudesService } from './solicitudes.service.js';
+import { Evento } from '../seguridad/evento.decorator.js';
 
 /** La empresa se toma siempre del token: solo se ven y responden sus propias solicitudes. */
 @Controller('solicitudes')
@@ -29,6 +30,7 @@ export class SolicitudesController {
   }
 
   @Patch(':id/aceptar')
+  @Evento('solicitud_aceptada')
   aceptar(
     @CurrentUser('id') usuarioId: number,
     @Param('id', ParseIntPipe) id: number,
@@ -37,6 +39,7 @@ export class SolicitudesController {
   }
 
   @Patch(':id/rechazar')
+  @Evento('solicitud_rechazada')
   rechazar(
     @CurrentUser('id') usuarioId: number,
     @Param('id', ParseIntPipe) id: number,

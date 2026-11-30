@@ -32,6 +32,7 @@ import {
 } from './dto/guardar-lugar.dto.js';
 import type { LugarDetalleDto, LugarDto } from './dto/lugar-response.dto.js';
 import { LugaresService } from './lugares.service.js';
+import { Evento } from '../seguridad/evento.decorator.js';
 
 /** Gestión: solo cuentas `empresa` aprobadas por un administrador. */
 const SoloEmpresaAprobada = () =>
@@ -115,6 +116,7 @@ export class LugaresController {
   }
 
   @Delete(':id')
+  @Evento('lugar_dado_de_baja')
   @HttpCode(204)
   @SoloEmpresaAprobada()
   eliminar(

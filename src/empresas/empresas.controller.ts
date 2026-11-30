@@ -22,6 +22,7 @@ import type {
 import { FiltroEmpresasDto } from './dto/filtro-empresas.dto.js';
 import { GuardarEmpresaDto } from './dto/guardar-empresa.dto.js';
 import { EmpresasService } from './empresas.service.js';
+import { Evento } from '../seguridad/evento.decorator.js';
 
 @Controller('empresas')
 export class EmpresasController {
@@ -43,6 +44,7 @@ export class EmpresasController {
   }
 
   @Put('mi-empresa')
+  @Evento('empresa_guardada')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('empresa')
   guardarMiEmpresa(
@@ -60,6 +62,7 @@ export class EmpresasController {
   }
 
   @Patch(':id/verificacion')
+  @Evento('verificacion_empresa_cambiada')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('admin')
   cambiarVerificacion(

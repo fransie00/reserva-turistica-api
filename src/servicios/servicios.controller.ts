@@ -20,6 +20,7 @@ import {
 } from './dto/guardar-servicio.dto.js';
 import type { ServicioDto } from './dto/servicio-response.dto.js';
 import { ServiciosService } from './servicios.service.js';
+import { Evento } from '../seguridad/evento.decorator.js';
 
 /** Gestión: solo cuentas `empresa` aprobadas. El cliente ve los servicios en GET /lugares/:id. */
 @Controller('servicios')
@@ -59,6 +60,7 @@ export class ServiciosController {
   }
 
   @Patch(':id/estado')
+  @Evento('estado_servicio_cambiado')
   cambiarEstado(
     @CurrentUser('id') usuarioId: number,
     @Param('id', ParseIntPipe) id: number,

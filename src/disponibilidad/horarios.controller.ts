@@ -24,6 +24,7 @@ import type {
   SalidasSueltasDto,
 } from './dto/horario-response.dto.js';
 import { HorariosService } from './horarios.service.js';
+import { Evento } from '../seguridad/evento.decorator.js';
 
 /** Horarios reutilizables: solo cuentas `empresa` aprobadas, y solo los propios. */
 @Controller('horarios')
@@ -73,6 +74,7 @@ export class HorariosController {
   }
 
   @Post(':id/eliminar')
+  @Evento('horario_eliminado')
   @HttpCode(204)
   eliminar(
     @CurrentUser('id') usuarioId: number,
