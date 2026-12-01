@@ -44,6 +44,8 @@ services:
       # Correo de recuperación de contraseña (define SMTP_USER y SMTP_PASS en .env)
       SMTP_USER: ${SMTP_USER:-}
       SMTP_PASS: ${SMTP_PASS:-}
+      BREVO_API_KEY: ${BREVO_API_KEY:-}
+      MAIL_FROM: ${MAIL_FROM:-}
       WEB_URL: ${WEB_URL:-http://localhost:3001}
       # Fotos en Cloudinary (opcional; vacío usa el volumen de abajo)
       CLOUDINARY_URL: ${CLOUDINARY_URL:-}
